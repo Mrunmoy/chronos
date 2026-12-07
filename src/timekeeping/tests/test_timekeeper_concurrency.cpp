@@ -78,7 +78,10 @@ TEST(timekeeper_concurrency, readers_see_non_decreasing_monotonic_under_writer_c
     });
 
     std::mt19937_64 rng(3);
-    for (int i = 0; i < 50'000; ++i)
+    // Churn for a fixed minimum, then until readers have overlapped enough writes; bounded so a
+    // starved reader fails the reads expectation instead of hanging (no throughput assertion).
+    for (int i = 0; i < 50'000 || (reads.load(std::memory_order_relaxed) < 1000U && i < 5'000'000);
+         ++i)
     {
         tk.update();
         const int64_t ppb = static_cast<int64_t>(rng() % 1'000'001U) - 500'000;
@@ -95,7 +98,7 @@ TEST(timekeeper_concurrency, readers_see_non_decreasing_monotonic_under_writer_c
         t.join();
     }
     EXPECT_EQ(violations.load(), 0U);
-    EXPECT_GT(reads.load(), 1000U);
+    EXPECT_GE(reads.load(), 1000U);
 }
 
 } // namespace

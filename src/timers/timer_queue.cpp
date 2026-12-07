@@ -360,15 +360,14 @@ result<monotonic_time> basic_timer_queue<Index>::next_deadline() const noexcept
 template <typename Index>
 monotonic_time basic_timer_queue<Index>::peek_next_deadline() const noexcept
 {
-    return monotonic_time{nanoseconds{m_next_deadline.load(std::memory_order_acquire)}};
+    return monotonic_time{nanoseconds{m_next_deadline.read()}};
 }
 
 template <typename Index>
 void basic_timer_queue<Index>::publish() noexcept
 {
     const uint32_t id = m_index.min(m_slots);
-    m_next_deadline.store(id == k_none ? k_no_deadline : m_slots[id].expires_ns,
-                          std::memory_order_release);
+    m_next_deadline.write(id == k_none ? k_no_deadline : m_slots[id].expires_ns);
 }
 
 template <typename Index>

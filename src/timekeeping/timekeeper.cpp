@@ -41,6 +41,11 @@ constexpr int64_t k_ppb_denominator = 1'000'000'000;
     return (scaled_ppb < 0) ? raw_mult - delta : raw_mult + delta;
 }
 
+[[nodiscard]] uint32_t tick_ns(uint64_t hz) noexcept
+{
+    return static_cast<uint32_t>(core::ticks_to_ns(1U, hz, rounding::up).value_or(0U));
+}
+
 } // namespace
 
 // ── construction ────────────────────────────────────────────────
@@ -76,7 +81,10 @@ result<timekeeper::scale_params> timekeeper::scale_for(uint64_t hz) const noexce
     {
         return sc.error();
     }
-    return scale_params{sc.value().mult, sc.value().max_input, sc.value().shift};
+    // A counter running fast within its tolerance legitimately counts more ticks per interval.
+    const uint64_t margin = (interval_ticks.value() / 1'000'000U + 1U) * info.frequency_tolerance_ppm;
+    return scale_params{sc.value().mult, sc.value().max_input, interval_ticks.value() + margin,
+                        sc.value().shift};
 }
 
 errc timekeeper::init() noexcept
@@ -95,7 +103,7 @@ errc timekeeper::init() noexcept
     }
 
     core::scoped_lock guard(m_lock);
-    m_frequency_hz.store(info.frequency_hz, std::memory_order_relaxed);
+    m_resolution_ns.store(tick_ns(info.frequency_hz), std::memory_order_relaxed);
     m_shadow = state{};
     m_shadow.mask = info.mask();
     m_shadow.cycle_last = m_source.read() & m_shadow.mask;
@@ -103,6 +111,7 @@ errc timekeeper::init() noexcept
     m_shadow.raw_mult = sc.value().mult;
     m_shadow.shift = sc.value().shift;
     m_shadow.max_delta = sc.value().max_delta;
+    m_late_ticks = sc.value().late_ticks;
     m_shadow.boottime_complete = true;
     m_quality_shadow = clock_quality{};
     m_stats = timekeeper_stats{};
@@ -262,8 +271,7 @@ frequency_offset timekeeper::frequency() const noexcept
 
 nanoseconds timekeeper::resolution() const noexcept
 {
-    const uint64_t hz = m_frequency_hz.load(std::memory_order_relaxed);
-    return nanoseconds{static_cast<int64_t>(core::ticks_to_ns(1U, hz, rounding::up).value_or(0U))};
+    return nanoseconds{m_resolution_ns.load(std::memory_order_relaxed)};
 }
 
 bool timekeeper::boottime_includes_suspend() const noexcept
@@ -314,7 +322,7 @@ void timekeeper::accumulate(state& s, uint64_t now) noexcept
     {
         m_stats.max_update_delta_ticks = delta;
     }
-    if (delta > s.max_delta / 2U)
+    if (delta > m_late_ticks)
     {
         ++m_stats.late_updates;
     }
@@ -414,7 +422,8 @@ errc timekeeper::set_source_frequency(uint64_t new_hz) noexcept
     m_shadow.raw_mult = sc.value().mult;
     m_shadow.mult = adjusted_mult(m_shadow.raw_mult, m_shadow.freq_scaled_ppb);
     m_shadow.max_delta = sc.value().max_delta;
-    m_frequency_hz.store(new_hz, std::memory_order_relaxed);
+    m_late_ticks = sc.value().late_ticks;
+    m_resolution_ns.store(tick_ns(new_hz), std::memory_order_relaxed);
     ++m_stats.frequency_changes;
     end_write();
     return errc::ok;

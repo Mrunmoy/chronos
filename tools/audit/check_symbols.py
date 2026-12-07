@@ -23,6 +23,10 @@ DENY_UNDEFINED = [
     (r"^__dynamic_cast$", "RTTI dynamic_cast"),
     (r"^_ZTI", "RTTI typeinfo reference"),
     (r"^(atexit|__cxa_atexit)$", "static destructor registration"),
+    # Atomics the target cannot do inline (e.g. 64-bit on Cortex-M) become libatomic calls,
+    # which bare-metal toolchains do not provide and which may take locks.
+    (r"^__atomic_", "out-of-line atomic (libatomic) call"),
+    (r"^__sync_", "out-of-line __sync atomic call"),
 ]
 DENY_DEFINED = [
     (r"^_ZTI", "RTTI typeinfo emitted"),
