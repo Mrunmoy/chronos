@@ -12,8 +12,12 @@
 ///   cannot be detected from the counter alone.
 /// * @ref overflow_extender: interrupt-assisted. The counter's overflow interrupt increments the
 ///   upper word, and readers resolve the race between a wrap and its pending interrupt using the
-///   hardware pending flag. Correct as long as the overflow ISR is not delayed by more than one
-///   full period (two wraps before one ISR cannot be distinguished).
+///   hardware pending flag. Correct only if the overflow ISR runs (increment and flag clear)
+///   within HALF a counter period of each wrap: a reader that sees the pending flag classifies
+///   the low value by which half of the period it is in, so a wrap whose ISR is still pending
+///   once the counter has passed the half-period point is read as "before the wrap" and the
+///   result is one period behind. Readers must not preempt the overflow ISR (see
+///   overflow_extender).
 
 #pragma once
 
@@ -73,9 +77,18 @@ protected:
 /// @brief Interrupt-assisted extension of a counter up to 32 bits wide.
 ///
 /// on_overflow() runs in the overflow ISR (it must also clear the pending flag, in that order:
-/// increment first, then clear). read() is lock-free and callable from threads and lower
-/// priority interrupts; it must not be called from a context that preempts the overflow ISR
-/// between its increment and flag clear.
+/// increment first, then clear).
+///
+/// Preconditions (not detectable from the counter, so violations are silent):
+/// * The overflow ISR runs within half a counter period (2^(width-1) ticks) of each wrap. If
+///   the pending flag is still set once the low value has reached the half-period point, read()
+///   assumes the read preceded the wrap and returns a value one period behind.
+/// * read() is lock-free and callable from threads and from interrupts of lower priority than
+///   the overflow ISR. It must not be called from a context that preempts the overflow ISR:
+///   between the hardware clearing (or the ISR clearing) the pending flag and the period
+///   increment becoming visible, such a reader would return a value one period behind. On
+///   hardware that clears the flag on exception entry (e.g. Cortex-M SysTick) this window spans
+///   the whole ISR prologue.
 class overflow_extender
 {
 public:
