@@ -12,15 +12,12 @@ constexpr std::array<std::byte, 4> k_magic{std::byte{'C'}, std::byte{'H'}, std::
                                            std::byte{'S'}};
 constexpr std::size_t k_crc_offset = 100;
 
-enum flag : uint32_t
-{
-    f_last_known_good = 1U << 0,
-    f_rtc_set = 1U << 1,
-    f_rtc_calibration = 1U << 2,
-    f_clock_calibration = 1U << 3,
-    f_temperature = 1U << 4,
-    f_tai = 1U << 5,
-};
+constexpr uint32_t f_last_known_good = 1U << 0;
+constexpr uint32_t f_rtc_set = 1U << 1;
+constexpr uint32_t f_rtc_calibration = 1U << 2;
+constexpr uint32_t f_clock_calibration = 1U << 3;
+constexpr uint32_t f_temperature = 1U << 4;
+constexpr uint32_t f_tai = 1U << 5;
 constexpr uint32_t k_known_flags = 0x3FU;
 
 /// Calibration values beyond 1000 ppm are not physically meaningful for a clock crystal and
