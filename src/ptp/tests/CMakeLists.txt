@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 chronos_add_test(chronos_ptp_tests
-    SOURCES test_message.cpp
+    SOURCES test_message.cpp test_bmca.cpp test_delay.cpp
     DEPS chronos::ptp
     LABELS ptp)
 if(TARGET chronos_ptp_tests)
