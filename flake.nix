@@ -37,6 +37,8 @@
               gcovr
               gdb
               python3
+              python3Packages.pyelftools
+              dtc
               git
               chrony
               ntp

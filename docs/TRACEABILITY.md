@@ -79,7 +79,7 @@ missing), **contract** (interface only), **not implemented**.
 | rfc5905 §10 (clock filter, erratum 5600), §11.2 (selection with errata 4366 and 6207, cluster, combine), A.5.2, A.5.5 | CHR-NTP-005 | ntp | test_mitigation.cpp: ntp_clock_filter.*, ntp_selection.* (tools/refgen/ntp_mitigation_vectors.py); test_ntp_client.cpp: ntp_fixture.* | tested |
 | rfc5905 §9.2 fast_xmit, A.5.3; rfc8633 §5.4, §6.3 (server, rate limiting) | CHR-NTP-005, CHR-SEC-002 | ntp | test_server.cpp: server_fixture.* | tested |
 | rfc5905 §7.3 MAC; rfc8573 (AES-CMAC through an injected provider) | CHR-NTP-006 | ntp | ntp_packet.mac_trailers_and_crypto_nak; server_fixture.mac_requests_are_signed_or_nakked; sntp_fixture.mac_authenticated_exchange, .unknown_key_stops_the_association | tested (test MAC provider) |
-| rfc8915 §5.3–§5.7 (NTS extension fields, client side) | CHR-NTP-006 | ntp | nts_client.append_request_requires_cookie_and_marks_pending, .verify_response_accepts_matching_uid_and_refills_cookies, .verify_rejects_mismatched_uid_and_legacy_mac, .kod_matches_only_echoed_unique_id, .full_cookie_store_counts_dropped_refills | unit tested (injected AEAD); no fuzz/interop; NTS-KE and server side not implemented |
+| rfc8915 §5.3–§5.7 (NTS extension fields, client side) | CHR-NTP-006 | ntp | nts_client.*; fuzz/ntp/chronos_fuzz_nts | unit + fuzz (injected AEAD); no interop; NTS-KE/TLS and server side not implemented |
 | rfc9769 (interleaved modes) | CHR-NTP-007 | — | — | not implemented |
 | rfc9109 (port randomisation) | CHR-NTP-008 | adapters | src/adapters/linux/tests: udp_transport.randomised_source_ports | tested |
 | impl-chrony, impl-ntpsec (local interop) | CHR-NTP-009 | ntp | src/ntp/tests/interop/test_interop.cpp: ntp_interop.*, chronos_server_fixture.*; ntp_interop_ntpd_client_netns (preset integration) | tested |
@@ -126,7 +126,8 @@ driver-api/ptp.rst; ieee-1588-2019 and ieee-802.1as-2020 were not acquired.
 | arm-ddi0403 / arm-ddi0553 (SysTick, Armv6-M/Armv7-M system control) | CHR-PLT-001 | adapters | src/adapters/cortex_m/tests: systick_clocksource.*, systick_overflow_hw.*, compare_fixture.*; examples/cortex_m_qemu: qemu_cortex_m_run_* (QEMU) | tested |
 | arm-ddi0487 (Generic Timer, AArch64) | CHR-PLT-001 | adapters | src/adapters/aarch64/tests: generic_timer.* (EL0 counter under qemu-aarch64) | tested |
 | impl-freertos (V11 POSIX port), ThreadX public API (tx_api.h) | CHR-PLT-001 | adapters | freertos_posix_*, threadx_linux_* (preset integration) | tested (simulator ports) |
-| impl-zephyr; minix3-clock | CHR-PLT-001, -002 | — | — | not implemented |
+| impl-zephyr; minix3-clock | CHR-PLT-001, -002 | — | — | not implemented (dtc + pyelftools now in default Nix shell; west present on host; adapter not started) |
+| arm-ddi0388 (Cortex-A9) smoke under QEMU | CHR-PLT-001 | examples | qemu_cortex_a9_run_vexpress (preset arm-qemu-vexpress-a9) | tested (core arithmetic smoke; no A9 timer/GIC adapter yet) |
 | — Chronos contract (deterministic simulation) | CHR-SIM-001, -002, CHR-GEN-008 | sim | src/sim/tests: engine.*, oscillator.*, sim_clocksource.*, sim_clockevent.*, network.*, scenario.*, determinism.* (tools/refgen/sim_vectors.py); tests/stress: stress_discipline (same-seed trace) | tested |
 | iana-leap-seconds; — Chronos contract (long duration) | CHR-SIM-003 | sim | scenario.leap_indicator_reaches_clients; long_run.*; tests/stress: stress_leap_seconds, stress_discipline, stress_timers | tested |
 | — Chronos contract (allocation/exception/RTTI) | CHR-GEN-001 | all | symbol_audit (ctest -L audit); bare-metal build-time audit | tested |

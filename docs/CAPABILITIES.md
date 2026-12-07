@@ -87,7 +87,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | NTP client: clock filter, selection/cluster/combine over several servers | implemented+verified | Independent reference vectors; RFC 5905 §11.3 clock discipline is not used (the discipline module steers the clock). |
 | NTP server: mode 4 replies, rate limiting with KoD RATE, MAC/crypto-NAK | implemented+verified | Interop: chronyd and NTPsec ntpd as clients. |
 | Symmetric-key MAC through an injected provider | implemented | Chronos contains no cipher. |
-| NTS client extension fields (RFC 8915 §5) | experimental+unit | Unit tests cover append/verify/KoD/UID mismatch and cookie refill/drop with injected AEAD. No fuzz or interop yet. No NTS-KE (TLS), no server side. |
+| NTS client extension fields (RFC 8915 §5) | experimental+unit+fuzz | Unit tests and `chronos_fuzz_nts` cover append/verify/KoD with injected AEAD. No interop. NTS-KE (TLS) and server side remain integrator-owned / not in-tree. |
 | Interleaved mode (RFC 9769), broadcast, symmetric modes, NTP-over-PTP (RFC 10030) | unsupported | |
 
 ## PTP (`chronos::ptp`)
@@ -129,10 +129,10 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | AArch64 generic timer clocksource/clockevent | implemented | EL0 counter read drives a timekeeper under qemu-aarch64 (user mode); the virtual-timer compare path is tested only with injected registers. |
 | Cortex-M SysTick (overflow-extended and RTOS-tick), PRIMASK/BASEPRI locks, compare-timer clockevent (CMSDK binding) | implemented+verified | QEMU mps2-an385/an386/an500 and microbit firmware. |
 | Cortex-M DWT cycle-counter clocksource | implemented | Host logic test only; QEMU does not model CYCCNT. |
-| Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented | Built and audited; M0+/M3/M4/M7 firmware runs under QEMU (see the SysTick row); Cortex-A9 not executed. Sizes: `tools/ci/size_report.py`. |
+| Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented+verified | M0+/M3/M4/M7 firmware under QEMU; Cortex-A9 core smoke under `arm-qemu-vexpress-a9` (`qemu_cortex_a9_run_vexpress`). No A9 timer/GIC adapter yet. Sizes: `tools/ci/size_report.py`. |
 | FreeRTOS: critical-section/ISR/mutex locks, tick clocksource, tick-hook and tickless-idle driver | implemented+verified | FreeRTOS POSIX simulator port only. |
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
-| Zephyr, MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. |
+| Zephyr, MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Zephyr: dtc + pyelftools in Nix shell, west on host; adapter not started. Others not implemented. |
 | Freestanding (`-ffreestanding`) builds | unsupported | Core uses `<chrono>` from a hosted C++ library (newlib/picolibc libstdc++ on bare metal). |
 
 ## Build, tooling and evidence
