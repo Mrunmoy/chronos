@@ -367,6 +367,25 @@ TEST(timekeeper, resume_without_sleep_information_marks_boottime_incomplete)
     EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 30s);
 }
 
+TEST(timekeeper, domain_composition_reports_overflow_and_saturates_bare_readers)
+{
+    fixture_parts p(1'000'000, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    // offs_real ≈ INT64_MAX - 50; mono starts at 0.
+    ASSERT_EQ(p.tk.set_realtime(realtime_time{nanoseconds{INT64_MAX - 50}}), errc::ok);
+    EXPECT_EQ(p.tk.now(clock_id::realtime).value().count(), INT64_MAX - 50);
+    // 100 ticks @ 1 MHz = 100 µs = 100'000 ns; mono + offs_real overflows int64.
+    p.counter.advance(100);
+    p.tk.update();
+    EXPECT_EQ(p.tk.now(clock_id::realtime).error(), errc::overflow);
+    EXPECT_EQ(p.tk.realtime_now().time_since_epoch(), nanoseconds::max());
+    EXPECT_EQ(p.tk.to_realtime(monotonic_time{nanoseconds{100'000}}).time_since_epoch(),
+              nanoseconds::max());
+
+    ASSERT_EQ(p.tk.set_tai_offset(37), errc::ok);
+    EXPECT_EQ(p.tk.now(clock_id::tai).error(), errc::overflow);
+}
+
 TEST(timekeeper, resume_with_sleep_bumps_realtime_generation_and_rejects_overflow)
 {
     fixture_parts p(1'000'000, 64);

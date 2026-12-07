@@ -195,14 +195,39 @@ result<nanoseconds> timekeeper::select(const reading& r, clock_id id) noexcept
     {
         case clock_id::raw_monotonic: return nanoseconds{r.raw};
         case clock_id::monotonic: return nanoseconds{r.mono};
-        case clock_id::boottime: return nanoseconds{r.mono + r.offs_boot};
-        case clock_id::realtime: return nanoseconds{r.mono + r.offs_real};
+        case clock_id::boottime:
+        {
+            int64_t out = 0;
+            if (core::add_overflows(r.mono, r.offs_boot, out))
+            {
+                return errc::overflow;
+            }
+            return nanoseconds{out};
+        }
+        case clock_id::realtime:
+        {
+            int64_t out = 0;
+            if (core::add_overflows(r.mono, r.offs_real, out))
+            {
+                return errc::overflow;
+            }
+            return nanoseconds{out};
+        }
         case clock_id::tai:
             if (!r.tai_valid)
             {
                 return errc::unsynchronised;
             }
-            return nanoseconds{r.mono + r.offs_real + r.tai_offset_ns};
+            {
+                int64_t mid = 0;
+                int64_t out = 0;
+                if (core::add_overflows(r.mono, r.offs_real, mid) ||
+                    core::add_overflows(mid, r.tai_offset_ns, out))
+                {
+                    return errc::overflow;
+                }
+                return nanoseconds{out};
+            }
     }
     return errc::invalid_argument;
 }
@@ -220,13 +245,14 @@ monotonic_time timekeeper::monotonic_now() const noexcept
 boottime_time timekeeper::boottime_now() const noexcept
 {
     const reading r = read_snapshot();
-    return boottime_time{nanoseconds{r.mono + r.offs_boot}};
+    // Bare time_point APIs cannot return errc::overflow; saturate instead of signed UB.
+    return boottime_time{core::saturating_add(nanoseconds{r.mono}, nanoseconds{r.offs_boot})};
 }
 
 realtime_time timekeeper::realtime_now() const noexcept
 {
     const reading r = read_snapshot();
-    return realtime_time{nanoseconds{r.mono + r.offs_real}};
+    return realtime_time{core::saturating_add(nanoseconds{r.mono}, nanoseconds{r.offs_real})};
 }
 
 result<tai_time> timekeeper::tai_now() const noexcept
@@ -257,7 +283,7 @@ result<nanoseconds> timekeeper::try_now(clock_id id, uint32_t attempts) const no
 realtime_time timekeeper::to_realtime(monotonic_time t) const noexcept
 {
     const state s = m_published.read();
-    return realtime_time{t.time_since_epoch() + nanoseconds{s.offs_real}};
+    return realtime_time{core::saturating_add(t.time_since_epoch(), nanoseconds{s.offs_real})};
 }
 
 clock_quality timekeeper::quality() const noexcept

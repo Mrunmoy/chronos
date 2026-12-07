@@ -105,11 +105,13 @@ TEST(discipline, published_stratum_follows_selected_sample_and_holdover)
     c.holdover_max_duration = 120s;
     sim_bench<4> b(opts(c, 5'000.0));
     EXPECT_EQ(b.tk.quality().stratum, 16);
-    b.run_until(b.true_ns() + 40 * k_ns, k_ns, [](sim_bench<4>& s) {
-        auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
-        o.stratum = 3;
-        s.deliver(o);
-    });
+    b.run_until(b.true_ns() + 40 * k_ns, k_ns,
+                [](sim_bench<4>& s)
+                {
+                    auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
+                    o.stratum = 3;
+                    s.deliver(o);
+                });
     EXPECT_EQ(b.tk.quality().state, sync_state::synchronised);
     EXPECT_EQ(b.tk.quality().stratum, 3);
     // Silence past reference_timeout: holdover keeps the last stratum.
@@ -121,6 +123,26 @@ TEST(discipline, published_stratum_follows_selected_sample_and_holdover)
     EXPECT_EQ(b.tk.quality().stratum, 16);
 }
 
+// Product decision (CHR-SEC-004): sync state and trust are independent. Holdover means
+// "reference lost, coasting on last frequency"; trust still names the last accepted
+// reference class. Trust drops to untrusted only when holdover expires (unsynchronised).
+TEST(discipline, holdover_retains_last_trust_until_expiry)
+{
+    discipline_config c = fast_config();
+    c.holdover_max_duration = 120s;
+    sim_bench<4> b(opts(c, 5'000.0));
+    b.run_until(b.true_ns() + 40 * k_ns, k_ns, [](sim_bench<4>& s)
+                { s.deliver(s.observation(1, 0.0, 1us, trust_level::authenticated)); });
+    ASSERT_EQ(b.tk.quality().state, sync_state::synchronised);
+    EXPECT_EQ(b.tk.quality().trust, trust_level::authenticated);
+    b.run_until(b.true_ns() + 15 * k_ns, k_ns, {});
+    ASSERT_EQ(b.tk.quality().state, sync_state::holdover);
+    EXPECT_EQ(b.tk.quality().trust, trust_level::authenticated);
+    b.run_until(b.true_ns() + 130 * k_ns, k_ns, {});
+    EXPECT_EQ(b.tk.quality().state, sync_state::unsynchronised);
+    EXPECT_EQ(b.tk.quality().trust, trust_level::untrusted);
+}
+
 // ── validation ──────────────────────────────────────────────────
 
 TEST(discipline, observation_delay_is_diagnostic_only)
@@ -129,12 +151,15 @@ TEST(discipline, observation_delay_is_diagnostic_only)
     // bound and weigh samples by uncertainty alone, so the delay value changes nothing.
     sim_bench<4> a(opts(fast_config(), 5'000.0));
     sim_bench<4> b(opts(fast_config(), 5'000.0));
-    const auto run = [](sim_bench<4>& bench, nanoseconds delay) {
-        bench.run_until(bench.true_ns() + 40 * k_ns, k_ns, [&](sim_bench<4>& s) {
-            auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
-            o.delay = delay;
-            s.deliver(o);
-        });
+    const auto run = [](sim_bench<4>& bench, nanoseconds delay)
+    {
+        bench.run_until(bench.true_ns() + 40 * k_ns, k_ns,
+                        [&](sim_bench<4>& s)
+                        {
+                            auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
+                            o.delay = delay;
+                            s.deliver(o);
+                        });
     };
     run(a, 0ns);
     run(b, 3s);

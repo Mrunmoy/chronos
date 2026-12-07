@@ -43,6 +43,26 @@ isolation. Crypto for MACs and NTS AEAD is **injected** by the integrator.
   on Linux; A9 IRQ path acknowledges GIC then calls the clockevent.
 - Cookie stores and AEAD: capacity limits; authentication failure → reject.
 
+## `clock_quality`: sync state vs trust (product decision)
+
+Per CHR-SEC-004 / `core/status.hpp`, **synchronisation state** and **trust** are
+independent fields:
+
+| Field | Meaning in holdover |
+|---|---|
+| `state == holdover` | Live reference lost; free-running on the last frequency estimate; `max_error` grows |
+| `trust` | Still the trust class of the **last accepted** reference (e.g. `authenticated`) |
+| After holdover expiry (`unsynchronised`) | `trust` becomes `untrusted`; stratum 16 |
+
+Integrators that need “no live lock ⇒ do not treat time as authenticated” must
+key off `state` (and `max_error`), not assume holdover clears `trust`.
+
+## Domain composition overflow
+
+`now()` / `try_now()` / `tai_now()` return `errc::overflow` when mono+offset
+would exceed int64. Bare `realtime_now()` / `boottime_now()` / `to_realtime()`
+**saturate** at ±int64 max (they cannot return an error code).
+
 ## Explicit non-goals
 
 - Replacing a secure NTP/NTS deployment's KE and certificate story.
@@ -52,5 +72,6 @@ isolation. Crypto for MACs and NTS AEAD is **injected** by the integrator.
 
 ## Follow-ups
 
-- Independent adversarial review of ntp / ptp / gnss / compat (HANDOFF §5).
 - Target interrupt-latency and stack watermarks on real silicon.
+- Optional: third-party adversarial sign-off beyond the engineering review
+  recorded in `~/chronos-recovery/adversarial-review.md`.

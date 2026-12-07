@@ -38,7 +38,7 @@ namespace chronos::timekeeping
 /// @brief Policy for realtime steps.
 struct step_policy
 {
-    bool allow_backward{true};          ///< Permit realtime to move backwards on a step.
+    bool allow_backward{true};                ///< Permit realtime to move backwards on a step.
     nanoseconds max_step{nanoseconds::max()}; ///< Reject steps larger than this magnitude.
 };
 
@@ -98,16 +98,21 @@ public:
 
     [[nodiscard]] raw_monotonic_time raw_monotonic_now() const noexcept;
     [[nodiscard]] monotonic_time monotonic_now() const noexcept override;
+    /// @brief Boottime; saturates at ±int64 max if mono+offs_boot would overflow.
     [[nodiscard]] boottime_time boottime_now() const noexcept;
+    /// @brief Realtime; saturates at ±int64 max if mono+offs_real would overflow.
     [[nodiscard]] realtime_time realtime_now() const noexcept override;
-    /// @return errc::unsynchronised when the TAI-UTC offset is unknown.
+    /// @return errc::unsynchronised when the TAI-UTC offset is unknown;
+    ///         errc::overflow when mono+offs(+TAI) would overflow int64.
     [[nodiscard]] result<tai_time> tai_now() const noexcept;
     /// @brief Runtime-selected clock as nanoseconds since that clock's epoch.
+    /// @return errc::overflow when composing mono with an offset would overflow int64.
     [[nodiscard]] result<nanoseconds> now(clock_id id) const noexcept;
     /// @brief Bounded-retry read for contexts that can preempt a writer (ISRs).
     /// @return errc::retry if a consistent snapshot was not obtained within @p attempts.
     [[nodiscard]] result<nanoseconds> try_now(clock_id id, uint32_t attempts) const noexcept;
 
+    /// @brief Project monotonic @p t into realtime; saturates on int64 overflow.
     [[nodiscard]] realtime_time to_realtime(monotonic_time t) const noexcept override;
     [[nodiscard]] clock_quality quality() const noexcept override;
     [[nodiscard]] frequency_offset frequency() const noexcept;
@@ -210,9 +215,8 @@ private:
     };
 
     [[nodiscard]] result<scale_params> scale_for(uint64_t hz) const noexcept;
-    [[nodiscard]] static int64_t project(int64_t base, uint64_t frac, uint64_t delta,
-                                         uint64_t mult, uint32_t shift,
-                                         uint64_t max_delta) noexcept;
+    [[nodiscard]] static int64_t project(int64_t base, uint64_t frac, uint64_t delta, uint64_t mult,
+                                         uint32_t shift, uint64_t max_delta) noexcept;
     [[nodiscard]] reading read_snapshot() const noexcept;
     [[nodiscard]] bool try_read_snapshot(reading& out, uint32_t attempts) const noexcept;
     [[nodiscard]] reading reading_from(const state& s, uint64_t now) const noexcept;
