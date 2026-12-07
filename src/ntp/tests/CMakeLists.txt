@@ -7,3 +7,4 @@ chronos_add_test(chronos_ntp_tests
     DEPS chronos::ntp
     LABELS ntp)
 target_include_directories(chronos_ntp_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_subdirectory(interop)
