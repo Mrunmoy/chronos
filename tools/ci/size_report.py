@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 DEFAULT_DIRS = ["arm-cortex-m0plus", "arm-cortex-m4", "arm-cortex-m7", "arm-cortex-a9",
-                "arm-qemu-mps2"]
+                "arm-qemu-mps2", "arm-qemu-mps2-m3", "arm-qemu-mps2-m7", "arm-qemu-microbit"]
 
 
 def berkeley_totals(size_tool: str, path: pathlib.Path) -> tuple[int, int, int]:

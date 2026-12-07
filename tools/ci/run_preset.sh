@@ -11,7 +11,7 @@
 #   host/sanitizer/coverage/aarch64-linux/stress   configure, build, ctest --preset
 #   arm-cortex-*                                   configure, build (archives are audited at
 #                                                  build time), module size report
-#   arm-qemu-mps2                                  configure, build, ctest (firmware under QEMU),
+#   arm-qemu-*                                     configure, build, ctest (firmware under QEMU),
 #                                                  size report including linked images
 #   integration                                    as host presets, tests serially (needs root,
 #                                                  daemons and tools/ci/fetch_rtos_sources.sh)
@@ -29,7 +29,7 @@ case "$preset" in
     arm-cortex-*)
         python3 tools/ci/size_report.py "build/$preset" | tee -a "$summary"
         ;;
-    arm-qemu-mps2)
+    arm-qemu-*)
         ctest --preset "$preset" -j"$jobs"
         python3 tools/ci/size_report.py "build/$preset" | tee -a "$summary"
         ;;
