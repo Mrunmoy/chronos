@@ -4,7 +4,6 @@
 #include "chronos/gnss/pps_reference.hpp"
 
 #include "chronos/core/arithmetic.hpp"
-#include "chronos/core/arithmetic.hpp"
 #include "chronos/gnss/gps_time.hpp"
 
 namespace chronos::gnss
@@ -109,6 +108,7 @@ void pps_time_reference::report(const labelled_pulse& p) noexcept
     o.root_error = m_config.budget.root_error;
     o.stratum = 0;
     o.leap = p.leap;
+    o.derived = p.kind == label_kind::flywheel;
     if (p.gps_utc_valid)
     {
         o.tai_offset_valid = true;
@@ -179,6 +179,7 @@ void pps_time_reference::on_message(const time_message& message) noexcept
         o.root_error = m_config.budget.root_error;
         o.stratum = 0;
         o.leap = message.leap;
+        o.derived = true; // message timing only; no pulse association
         if (message.gps_utc_valid)
         {
             o.tai_offset_valid = true;

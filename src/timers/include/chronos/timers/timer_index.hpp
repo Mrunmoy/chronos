@@ -15,7 +15,8 @@
 /// | wheel_index  | O(1) *       | O(1)         | O(bucket) (cached)  | O(bucket)            |
 /// | list_index   | O(n)         | O(1)         | O(1)                | O(1)                 |
 ///
-/// (*) amortised; an insert below the wheel's reference can trigger an O(n) rebuild.
+/// (*) amortised; an insert below the wheel's reference is O(overdue) into a sorted overdue
+/// list (typically tiny after a realtime step), never an O(n) rebuild of the whole wheel.
 ///
 /// The default (timer_queue) is heap_index, chosen with src/timers/bench (GCC 13 -O2, x86-64
 /// host, ns/op): the wheel is faster to arm and cancel (about 10 vs 18 ns at 4096 timers) and in
@@ -83,9 +84,8 @@ private:
 /// bitmaps plus a scan of one bucket and cached until it is removed.
 ///
 /// Deadlines below the reference (already late, or moved earlier by a realtime step) go to a
-/// small unsorted overdue list; when more than k_overdue_limit accumulate, the wheel is rebuilt
-/// around a reference lowered by twice the distance to the new deadline (O(n) per rebuild,
-/// O(log range) rebuilds for a monotonically decreasing insert sequence).
+/// doubly-linked overdue list kept in expiry order. The overdue head is therefore the global
+/// minimum among past-base timers, so arming before the base never rebuilds the wheel.
 class wheel_index
 {
 public:
@@ -120,19 +120,18 @@ public:
 
 private:
     static constexpr uint16_t k_overdue = static_cast<uint16_t>(k_levels * k_buckets);
-    static constexpr uint32_t k_overdue_limit = 8U;
 
     template <typename Slot>
     void place(Slot* slots, uint32_t id) noexcept;
     template <typename Slot>
     void link(Slot* slots, uint32_t id, uint16_t bucket) noexcept;
     template <typename Slot>
+    void link_overdue_sorted(Slot* slots, uint32_t id) noexcept;
+    template <typename Slot>
     void unlink(Slot* slots, uint32_t id) noexcept;
     template <typename Slot>
     [[nodiscard]] uint32_t scan(Slot* slots, uint32_t head) const noexcept;
     [[nodiscard]] uint16_t first_bucket() const noexcept;
-    template <typename Slot>
-    void rebuild(Slot* slots, uint64_t reference) noexcept;
 
     std::array<uint32_t, k_levels * k_buckets + 1U> m_heads{};
     std::array<uint64_t, k_levels> m_occupied{};

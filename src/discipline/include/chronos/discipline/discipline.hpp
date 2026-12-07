@@ -351,6 +351,7 @@ private:
     int64_t m_root_error{0};
     trust_level m_trust{trust_level::untrusted};
     leap_indicator m_leap{leap_indicator::unknown};
+    uint8_t m_stratum{16}; ///< Last selected sample's stratum (kept across holdover).
     int64_t m_jitter{0};
     int64_t m_freq_uncertainty{0};
     int64_t m_last_frequency{0};

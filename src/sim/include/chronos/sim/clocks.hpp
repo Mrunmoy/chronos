@@ -90,6 +90,7 @@ struct reference_clock_config
     clock_quality quality{sync_state::synchronised,
                           trust_level::local_authority,
                           leap_indicator::none,
+                          0, // primary reference
                           nanoseconds{0},
                           nanoseconds{0},
                           true,

@@ -91,6 +91,10 @@ struct time_observation
     leap_indicator leap{leap_indicator::unknown};
     bool tai_offset_valid{false};
     int16_t tai_offset_s{0};           ///< TAI - UTC announced by the reference when valid.
+    /// True when the sample is estimated rather than directly measured against a primary
+    /// event (e.g. PPS flywheel labelling, GNSS message-only without a pulse). Consumers may
+    /// weight or refuse derived samples; discipline does not reject them by default.
+    bool derived{false};
 
     /// @brief Total error bound (uncertainty + root_error), saturating.
     [[nodiscard]] constexpr nanoseconds total_error() const noexcept

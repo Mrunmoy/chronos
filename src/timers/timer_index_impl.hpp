@@ -194,12 +194,43 @@ void wheel_index::unlink(Slot* s, uint32_t id) noexcept
 }
 
 template <typename Slot>
+void wheel_index::link_overdue_sorted(Slot* s, uint32_t id) noexcept
+{
+    // Keep the overdue list ordered by (expires_ns, seq) so its head is the minimum without a
+    // scan, and past-base inserts never rebuild the wheel.
+    uint32_t cur = m_heads[k_overdue];
+    uint32_t prev = k_none;
+    while (cur != k_none && !before(s, id, cur))
+    {
+        prev = cur;
+        cur = s[cur].idx.next;
+    }
+    auto& n = s[id].idx;
+    n.prev = prev;
+    n.next = cur;
+    n.bucket = k_overdue;
+    if (cur != k_none)
+    {
+        s[cur].idx.prev = id;
+    }
+    if (prev == k_none)
+    {
+        m_heads[k_overdue] = id;
+    }
+    else
+    {
+        s[prev].idx.next = id;
+    }
+    ++m_overdue;
+}
+
+template <typename Slot>
 void wheel_index::place(Slot* s, uint32_t id) noexcept
 {
     const uint64_t g = granule(s[id].expires_ns);
     if (g < m_reference)
     {
-        link(s, id, k_overdue);
+        link_overdue_sorted(s, id);
         return;
     }
     const uint64_t diff = g ^ m_reference;
@@ -237,51 +268,12 @@ inline uint16_t wheel_index::first_bucket() const noexcept
 }
 
 template <typename Slot>
-void wheel_index::rebuild(Slot* s, uint64_t reference) noexcept
-{
-    // Chain every queued timer through idx.next, then re-place them all.
-    uint32_t chain = k_none;
-    for (uint32_t b = 0; b < m_heads.size(); ++b)
-    {
-        uint32_t cur = m_heads[b];
-        while (cur != k_none)
-        {
-            const uint32_t next = s[cur].idx.next;
-            s[cur].idx.next = chain;
-            chain = cur;
-            cur = next;
-        }
-    }
-    m_heads.fill(k_none);
-    m_occupied.fill(0U);
-    m_overdue = 0;
-    m_reference = reference;
-    while (chain != k_none)
-    {
-        const uint32_t next = s[chain].idx.next;
-        place(s, chain);
-        chain = next;
-    }
-}
-
-template <typename Slot>
 void wheel_index::insert(Slot* s, uint32_t id) noexcept
 {
     const uint64_t g = granule(s[id].expires_ns);
     if (m_size == 0U)
     {
         m_reference = g;
-    }
-    else if (g < m_reference && m_overdue >= k_overdue_limit)
-    {
-        uint64_t lowest = g;
-        for (uint32_t cur = m_heads[k_overdue]; cur != k_none; cur = s[cur].idx.next)
-        {
-            const uint64_t c = granule(s[cur].expires_ns);
-            lowest = c < lowest ? c : lowest;
-        }
-        const uint64_t gap = m_reference - lowest;
-        rebuild(s, lowest > gap ? lowest - gap : 0U);
     }
     place(s, id);
     ++m_size;
@@ -311,8 +303,9 @@ uint32_t wheel_index::min(Slot* s) noexcept
     }
     if (m_cached_min == k_none)
     {
+        // Overdue is kept sorted: its head is the earliest past-base timer.
         const uint32_t overdue = m_heads[k_overdue];
-        m_cached_min = scan(s, overdue != k_none ? overdue : m_heads[first_bucket()]);
+        m_cached_min = overdue != k_none ? overdue : scan(s, m_heads[first_bucket()]);
     }
     return m_cached_min;
 }

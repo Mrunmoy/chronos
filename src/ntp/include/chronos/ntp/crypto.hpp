@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "chronos/core/entropy.hpp"
 #include "chronos/core/error.hpp"
 
 #include <cstddef>
@@ -33,18 +34,9 @@
 namespace chronos::ntp
 {
 
-/// @brief Source of unpredictable bytes (client transmit timestamps, NTS unique identifiers and
-///        nonces). Must be cryptographically secure where spoofing resistance matters (RFC 4086).
-class random_source
-{
-public:
-    /// @return errc::ok when @p out was completely filled; any error aborts the operation that
-    ///         needed the bytes (nothing is sent with predictable values).
-    [[nodiscard]] virtual errc fill(std::span<uint8_t> out) noexcept = 0;
-
-protected:
-    ~random_source() = default;
-};
+/// @brief Unpredictable bytes for transmit timestamps, NTS unique identifiers and nonces.
+///        Alias of chronos::core::random_source (kept here for existing NTP call sites).
+using random_source = core::random_source;
 
 /// @brief Symmetric-key MAC for the RFC 5905 §7.3 MAC trailer.
 ///

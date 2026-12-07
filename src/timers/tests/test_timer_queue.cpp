@@ -652,6 +652,35 @@ TEST(wheel_index, long_idle_gaps_and_far_deadlines)
     EXPECT_FALSE(q.pop_expired(at(INT64_MAX), e));
 }
 
+// Many past-base arms after the reference advances stay ordered on the overdue list without
+// an O(n) rebuild of the armed future timers.
+TEST(wheel_index, many_past_base_inserts_keep_order_without_rebuild)
+{
+    core::null_lock lock;
+    static_timer_queue<64, wheel_index> q(lock);
+    std::array<timer_handle, 32> future{};
+    std::array<timer_handle, 32> past{};
+    for (std::size_t i = 0; i < future.size(); ++i)
+    {
+        future[i] = q.create({}).value();
+        ASSERT_EQ(q.arm_at(future[i], at(1'000'000 + static_cast<int64_t>(i) * 1'000)), errc::ok);
+    }
+    expiry_event e{};
+    ASSERT_TRUE(q.pop_expired(at(1'000'000), e));
+    EXPECT_EQ(e.handle, future[0]);
+    for (std::size_t i = 0; i < past.size(); ++i)
+    {
+        past[i] = q.create({}).value();
+        ASSERT_EQ(q.arm_at(past[i], at(100 - static_cast<int64_t>(i))), errc::ok);
+        EXPECT_EQ(q.next_deadline().value(), at(100 - static_cast<int64_t>(i)));
+    }
+    for (std::size_t i = 0; i < past.size(); ++i)
+    {
+        ASSERT_TRUE(q.pop_expired(at(INT64_MAX), e));
+        EXPECT_EQ(e.handle, past[past.size() - 1U - i]);
+    }
+}
+
 } // namespace
 } // namespace chronos::timers
 
@@ -660,8 +689,8 @@ namespace chronos::timers
 namespace
 {
 
-// Decreasing deadlines below the wheel reference overflow the overdue list and force rebuilds;
-// order must stay exact throughout.
+// Decreasing deadlines below the wheel reference accumulate on the sorted overdue list;
+// order must stay exact throughout (no whole-wheel rebuild).
 TEST(wheel_index, decreasing_inserts_rebuild_and_keep_order)
 {
     core::null_lock lock;

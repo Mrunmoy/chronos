@@ -561,6 +561,7 @@ void discipline_engine::record_update(const sync::time_observation& obs, int64_t
     m_have_update = true;
     m_trust = min_trust(obs.trust, m_table[m_selected].trust_limit);
     m_leap = obs.leap;
+    m_stratum = obs.stratum;
     if (obs.tai_offset_valid && obs.tai_offset_s >= 0 && obs.tai_offset_s != m_tai_offset)
     {
         if (ok(m_clock.set_tai_offset(obs.tai_offset_s)))
@@ -922,6 +923,18 @@ void discipline_engine::publish(int64_t now) noexcept
                         s == sync_state::holdover || s == sync_state::acquiring;
     q.trust = locked ? m_trust : trust_level::untrusted;
     q.leap = locked ? m_leap : leap_indicator::unknown;
+    if (!locked)
+    {
+        q.stratum = 16;
+    }
+    else if (m_selected != k_none)
+    {
+        q.stratum = m_table[m_selected].stratum;
+    }
+    else
+    {
+        q.stratum = m_stratum; // holdover: selection cleared, keep last stratum
+    }
     if (s == sync_state::uninitialised)
     {
         q.max_error = nanoseconds::max();

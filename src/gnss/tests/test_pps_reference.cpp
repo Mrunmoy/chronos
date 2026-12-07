@@ -159,6 +159,7 @@ TEST(pps_time_reference, nmea_and_pps_end_to_end)
         EXPECT_EQ(o.trust, trust_level::unauthenticated);
         EXPECT_EQ(o.reference.time_since_epoch().count(), (k_utc0 + k) * k_s);
         EXPECT_EQ(o.stratum, 0);
+        EXPECT_FALSE(o.derived);
         EXPECT_FALSE(o.tai_offset_valid);
         EXPECT_GE(o.uncertainty.count(), 1'100);
         EXPECT_LT(o.uncertainty.count(), 1'100 + 2'000);
@@ -194,6 +195,31 @@ TEST(pps_time_reference, nmea_and_pps_end_to_end)
     }
     EXPECT_EQ(h.ref.status(), sync::reference_status::unreachable);
     EXPECT_EQ(h.ref.engine().state(), pps_state::lost);
+}
+
+TEST(pps_time_reference, flywheel_labels_mark_observations_derived)
+{
+    matcher_config mc;
+    mc.max_flywheel = 2;
+    harness h({}, mc);
+    for (int64_t k = 0; k < 6; ++k)
+    {
+        h.second(k); // confirm association
+    }
+    const std::size_t before = h.sink.observations.size();
+    // Two pulses without messages: flywheel labels, then one more that stays unlabelled.
+    for (int64_t k = 6; k < 9; ++k)
+    {
+        h.second(k, true, false);
+    }
+    ASSERT_GE(h.sink.observations.size(), before + 2U);
+    EXPECT_TRUE(h.sink.observations[before].derived);
+    EXPECT_TRUE(h.sink.observations[before + 1U].derived);
+    // Resume with messages: paired observations are not derived.
+    h.second(9);
+    h.second(10);
+    h.second(11);
+    EXPECT_FALSE(h.sink.observations.back().derived);
 }
 
 TEST(pps_time_reference, wrong_second_marks_reference_invalid)
@@ -263,6 +289,7 @@ TEST(pps_time_reference, message_only_observations_when_no_pulses)
     ASSERT_EQ(h.sink.observations.size(), 3U);
     const auto& o = h.sink.observations[2];
     EXPECT_EQ(o.kind, sync::reference_kind::gnss);
+    EXPECT_TRUE(o.derived);
     EXPECT_EQ(o.uncertainty.count(), 200 * k_ms);
     EXPECT_EQ(o.reference.time_since_epoch().count(), (k_utc0 + 2) * k_s);
     EXPECT_EQ(o.local, h.last_pulse); // received - latency

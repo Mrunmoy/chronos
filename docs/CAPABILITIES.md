@@ -53,7 +53,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Periodic policies skip, catch_up (bounded), coalesce (POSIX overrun) | implemented+verified | |
 | Realtime re-projection on realtime steps | implemented+verified | Integrator calls `set_realtime_offset()` (or `sync_realtime()`) after a step. |
 | Expiry separated from execution; callback dispatch with budget; cancel/destroy lifetime rules | implemented+verified | TSan concurrency tests. |
-| Heap, hierarchical wheel and sorted-list indices | implemented+verified | Heap is the default (benchmarks). List is O(n) insert. Arming a deadline before the wheel's current base costs ~100× a normal wheel insert on the host benchmark. |
+| Heap, hierarchical wheel and sorted-list indices | implemented+verified | Heap is the default (benchmarks). List is O(n) insert. Deadlines before the wheel base go on a sorted overdue list (O(overdue), typically tiny after a realtime step); they no longer force an O(n) rebuild of the wheel. |
 | Tickless glue: clockevent programming (never early, clamped to device range), ISR wake-up flag, service loop | implemented+verified | Simulated clockevent with latency, jitter and lost interrupts. A lost interrupt is recovered only by a later wake-up the integrator provides. |
 | Lateness statistics | implemented | |
 
@@ -70,9 +70,9 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 
 | Capability | Status | Limits |
 |---|---|---|
-| `time_observation`, `observation_sink`, `datagram_transport` contracts; transport contract suite | contract / implemented+verified | Contract suite runs against the simulator and the Linux UDP transport. `time_observation::delay` is diagnostic only and protocol-specific (NTP round-trip delay, PTP mean one-way path delay); it is not comparable across protocols and error bounds come from `uncertainty`. An unknown error is `sync::k_unknown_error`. |
+| `time_observation`, `observation_sink`, `datagram_transport` contracts; transport contract suite | contract / implemented+verified | Contract suite runs against the simulator and the Linux UDP transport. `time_observation::delay` is diagnostic only and protocol-specific (NTP round-trip delay, PTP mean one-way path delay); it is not comparable across protocols and error bounds come from `uncertainty`. An unknown error is `sync::k_unknown_error`. `derived` marks flywheel / message-only estimates. |
 | Discipline engine: validation, outlier filter, interval intersection, selection, fixed-point PI servo with acquisition fit, slewer, step policy (never / initial / always), panic threshold | implemented+verified | Servo and slewer match an independent Python model bit for bit; closed-loop scenarios; 7-day stress with temperature drift. |
-| Holdover with growing error bound; honest `clock_quality` (state, trust, max/est error) | implemented+verified | Stress checks the published `max_error` against the true error every simulated second. |
+| Holdover with growing error bound; honest `clock_quality` (state, trust, stratum, max/est error) | implemented+verified | Stress checks the published `max_error` against the true error every simulated second. Stratum is 16 when unlocked; otherwise the selected (or last holdover) sample's stratum. |
 | Temperature compensation (injected sensor and model), calibration export/import | implemented | |
 | Optional floating-point servo (`CHRONOS_DISCIPLINE_FLOAT`) | implemented | Run in the `asan` preset only. |
 | RTC boot estimate, write-back policy, RTC calibration, CRC-protected two-slot persistent state | implemented+verified | Bit-flip and torn-write tests. No real RTC driver. |
@@ -107,7 +107,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | GPS week/time-of-week ↔ UTC, week rollover with pivot | implemented+verified | Independent vectors. IS-GPS-200 not consulted. |
 | PPS edge processing: missing/extra/duplicate edges, frequency estimate, jitter, holdover | implemented+verified | Fuzzed; seeded noise tests. No capture driver. |
 | Pulse-to-second association with confirmation, off-by-one rejection, leap seconds | implemented | |
-| PPS + message and external-pulse reference producers | implemented | |
+| PPS + message and external-pulse reference producers | implemented+verified | Flywheel and message-only samples set `time_observation::derived`. |
 
 ## Standard library and POSIX integration (`chronos::compat`)
 
@@ -116,6 +116,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Native C API: `chronos_clock_gettime/getres/settime`, `chronos_gettimeofday`, `chronos_time`, `chronos_nanosleep`, `chronos_clock_nanosleep` over a registered provider | implemented+verified | TSan registration/settime races. ENOSYS when nothing is registered; never falls back to host time. |
 | Standard-mode hooks for arm-none-eabi newlib and picolibc: `time`, `gettimeofday`, `clock_gettime/getres/settime`, `nanosleep`, `clock_nanosleep`, `sleep`, `usleep`; `std::chrono::steady_clock::now` via `--wrap` | implemented+verified | QEMU MPS2-AN386 acceptance demo: values follow a controlled Chronos clock across realtime steps and frequency changes; link map checked. GCC 13.2 Arm libstdc++ only. |
 | POSIX timers as a native C API: `chronos_timer_create/settime/gettime/getoverrun/delete` (`compat/posix_timer.h`) over a bounded pool (`static_posix_timer_pool`, `register_posix_timer_pool`) | implemented | CLOCK_MONOTONIC and CLOCK_REALTIME only. No signals: notification is `CHRONOS_SIGEV_NONE` or `CHRONOS_SIGEV_CALLBACK`, called synchronously from the context that dispatches the pool's timer queue, never from an interrupt. Periodic timers coalesce missed periods into the overrun count. Unit tests only. |
+| Standard-mode `timer_create/settime/gettime/getoverrun/delete` hooks (newlib/picolibc) | implemented | SIGEV_NONE only (no signals; callback notification stays on the native Chronos API). Linked into `chronos::compat_newlib` / `compat_picolibc` when timers are enabled. |
 | Hybrid mode (native and standard calls share one provider) | implemented | |
 | Host Linux libc override | unsupported | By design (CHR-CMP-005). |
 

@@ -51,6 +51,7 @@ TEST(time, quality_defaults_are_untrustworthy)
     const clock_quality q{};
     EXPECT_EQ(q.state, sync_state::uninitialised);
     EXPECT_EQ(q.trust, trust_level::untrusted);
+    EXPECT_EQ(q.stratum, 16);
     EXPECT_EQ(q.max_error, nanoseconds::max());
     EXPECT_FALSE(q.tai_offset_valid);
 }

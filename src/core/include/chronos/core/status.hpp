@@ -53,6 +53,9 @@ struct clock_quality
     sync_state state{sync_state::uninitialised};
     trust_level trust{trust_level::untrusted};
     leap_indicator leap{leap_indicator::unknown};
+    /// Distance from a primary reference of the selected (or last holdover) source.
+    /// 0..15 while locked/holdover/acquiring; 16 when unsynchronised, uninitialised or faulted.
+    uint8_t stratum{16};
     nanoseconds max_error{nanoseconds::max()}; ///< Upper bound on |clock - reference time|.
     nanoseconds est_error{nanoseconds::max()}; ///< Estimated (1-sigma-like) error.
     bool tai_offset_valid{false};              ///< UTC-TAI offset known from a reference/table.

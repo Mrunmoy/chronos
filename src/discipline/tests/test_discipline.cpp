@@ -89,12 +89,36 @@ TEST(discipline, first_sample_steps_realtime_and_acquires)
     EXPECT_LT(std::llabs(b.realtime_error()), 1'000'000);
     EXPECT_EQ(b.tk.quality().state, sync_state::acquiring);
     EXPECT_EQ(b.tk.quality().trust, trust_level::authenticated);
+    EXPECT_EQ(b.tk.quality().stratum, 1);
     feed(b, 60);
     EXPECT_EQ(b.tk.quality().state, sync_state::synchronised);
+    EXPECT_EQ(b.tk.quality().stratum, 1);
     EXPECT_EQ(b.engine().status().servo, servo_mode::tracking);
     EXPECT_LT(std::llabs(b.realtime_error()), 20'000);
     EXPECT_EQ(b.monotonic_violations, 0U);
     EXPECT_GE(b.engine().status().convergence_time, 0ns);
+}
+
+TEST(discipline, published_stratum_follows_selected_sample_and_holdover)
+{
+    discipline_config c = fast_config();
+    c.holdover_max_duration = 120s;
+    sim_bench<4> b(opts(c, 5'000.0));
+    EXPECT_EQ(b.tk.quality().stratum, 16);
+    b.run_until(b.true_ns() + 40 * k_ns, k_ns, [](sim_bench<4>& s) {
+        auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
+        o.stratum = 3;
+        s.deliver(o);
+    });
+    EXPECT_EQ(b.tk.quality().state, sync_state::synchronised);
+    EXPECT_EQ(b.tk.quality().stratum, 3);
+    // Silence past reference_timeout: holdover keeps the last stratum.
+    b.run_until(b.true_ns() + 15 * k_ns, k_ns, {});
+    EXPECT_EQ(b.tk.quality().state, sync_state::holdover);
+    EXPECT_EQ(b.tk.quality().stratum, 3);
+    b.run_until(b.true_ns() + 130 * k_ns, k_ns, {});
+    EXPECT_EQ(b.tk.quality().state, sync_state::unsynchronised);
+    EXPECT_EQ(b.tk.quality().stratum, 16);
 }
 
 // ── validation ──────────────────────────────────────────────────

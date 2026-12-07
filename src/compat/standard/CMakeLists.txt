@@ -24,7 +24,10 @@ endif()
 
 # newlib and picolibc declare clock_gettime()/nanosleep() and CLOCK_MONOTONIC only when the
 # platform advertises these POSIX options; with the hook library linked, it provides them.
-set(_posix_options _POSIX_TIMERS=1 _POSIX_MONOTONIC_CLOCK=200112L _POSIX_CLOCK_SELECTION=200112L)
+# _POSIX_REALTIME_SIGNALS exposes struct sigevent / SIGEV_* in newlib <sys/signal.h>,
+# which timer_create's declaration in <time.h> forward-references.
+set(_posix_options _POSIX_TIMERS=1 _POSIX_MONOTONIC_CLOCK=200112L _POSIX_CLOCK_SELECTION=200112L
+                   _POSIX_REALTIME_SIGNALS=1)
 
 # Symbols the C library or libstdc++ reference from archives that come after ours on the link
 # line: force them to be undefined up front so the archive members are taken from here.
@@ -37,6 +40,11 @@ chronos_add_module(compat_newlib
     PUBLIC_DEPS chronos::compat)
 target_compile_definitions(chronos_compat_newlib PUBLIC ${_posix_options})
 set(_force_newlib _gettimeofday ${_force_common})
+if(TARGET chronos::timers)
+    target_sources(chronos_compat_newlib PRIVATE hook_timer.cpp)
+    list(APPEND _force_newlib timer_create timer_delete timer_settime timer_gettime
+         timer_getoverrun)
+endif()
 
 if(CHRONOS_COMPAT_LIBSTDCXX_STEADY_WRAP)
     # Inspect the libstdc++ this toolchain links for the selected CPU: only wrap when it
@@ -77,7 +85,13 @@ if(CHRONOS_COMPAT_PICOLIBC)
     target_compile_definitions(chronos_compat_picolibc PUBLIC ${_posix_options})
     target_compile_options(chronos_compat_picolibc PUBLIC --specs=picolibc.specs)
     target_link_options(chronos_compat_picolibc INTERFACE --specs=picolibc.specs)
-    foreach(_s IN LISTS _force_common ITEMS gettimeofday)
+    set(_force_picolibc gettimeofday ${_force_common})
+    if(TARGET chronos::timers)
+        target_sources(chronos_compat_picolibc PRIVATE hook_timer.cpp)
+        list(APPEND _force_picolibc timer_create timer_delete timer_settime timer_gettime
+             timer_getoverrun)
+    endif()
+    foreach(_s IN LISTS _force_picolibc)
         target_link_options(chronos_compat_picolibc INTERFACE "LINKER:-u,${_s}")
     endforeach()
 endif()
