@@ -129,23 +129,23 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | AArch64 generic timer clocksource/clockevent | implemented | EL0 counter read drives a timekeeper under qemu-aarch64 (user mode); the virtual-timer compare path is tested only with injected registers. |
 | Cortex-M SysTick (overflow-extended and RTOS-tick), PRIMASK/BASEPRI locks, compare-timer clockevent (CMSDK binding) | implemented+verified | QEMU mps2-an385/an386/an500 and microbit firmware. |
 | Cortex-M DWT cycle-counter clocksource | implemented | Host logic test only; QEMU does not model CYCCNT. |
-| Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented+verified | M0+/M3/M4/M7 firmware under QEMU; Cortex-A9 under `arm-qemu-vexpress-a9` exercises global timer, private timer, and GIC PPI pending (status-poll path; no IRQ vectors yet). Sizes: `tools/ci/size_report.py`. |
+| Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented+verified | M0+/M3/M4/M7 firmware under QEMU; Cortex-A9 under `arm-qemu-vexpress-a9` exercises global/private timer, GIC, VBAR IRQ (PPI 27), and timekeeper. Sizes: `tools/ci/size_report.py`. |
 | Cortex-A9 MPCore global timer / private timer / GIC helpers | implemented+verified | Host logic tests; QEMU vexpress-a9 with VFP enable, VBAR IRQ delivery (PPI 27), timekeeper + cpsr_irq_lock. Firmware ~10 KiB text. |
 | FreeRTOS: critical-section/ISR/mutex locks, tick clocksource, tick-hook and tickless-idle driver | implemented+verified | FreeRTOS POSIX simulator port only. |
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
 | Zephyr: cycle clocksource (`k_cycle_get_64`), irq_lock/k_mutex, k_timer oneshot clockevent, timekeeper | implemented+verified | EXTRA_ZEPHYR_MODULES + `native_sim/native/64` smoke (`tools/ci/run_zephyr_native_sim.sh`, CHRONOS-ZEPHYR PASS). NCS/Zephyr 4.2.99 host toolchain. |
-| MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. |
+| MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. Cortex-A split sketched in `docs/design/cortex-a-microkernel-split.md` (docs only). |
 | Freestanding (`-ffreestanding`) builds | unsupported | Core uses `<chrono>` from a hosted C++ library (newlib/picolibc libstdc++ on bare metal). |
 
 ## Build, tooling and evidence
 
 | Capability | Status | Limits |
 |---|---|---|
-| Profiles minimal / standalone / networked / precision / full; per-module options with dependency closure | implemented | Profile presets exist; not exercised in CI. |
+| Profiles minimal / standalone / networked / precision / full; per-module options with dependency closure | implemented+verified | Configure+build presets exercised locally; minimal omits calendar/ntp/ptp/gnss/sim. Not yet a CI job. |
 | Allocation / exception / RTTI / libatomic symbol audit (host and bare-metal) | implemented+verified | Covers archives and a probe that includes every public header plus listed template instantiations, on host and bare-metal builds. Modules declared `HOSTED` (simulator, Linux adapter) are exempt. |
 | Installable package, `find_package(chronos [COMPONENTS <module>...])` | implemented+verified | Components are the exported `chronos::<module>` targets of the installed profile. |
 | Deterministic simulator (`chronos::sim`) | implemented+verified | Host-only test infrastructure (allocates, uses `std::function`). |
-| Stress runs, host benchmarks, ARM size report, CI workflows | implemented | CI workflows validated locally (actionlint, every job command run); not yet executed on GitHub. Host benchmarks; ARM size_report includes cortex-a9 archives and vexpress firmware (~9.3 KiB text). No silicon interrupt-latency/stack watermarks yet. |
+| Stress runs, host benchmarks, ARM size report, CI workflows | implemented | CI workflows validated locally (actionlint, every job command run); not yet executed on GitHub. Host benchmarks; ARM size_report includes cortex-a9 archives and vexpress firmware (~9.3 KiB text). Accelerated stress via `ctest --preset stress` / `tools/ci/run_preset.sh stress`. Wall-clock soak wrapper: `tools/ci/run_wall_clock_soak.sh` (commit-pinned; see soak `manifest.txt` / `status`). No silicon interrupt-latency/stack watermarks yet. |
 | Security / trust-model documentation | implemented | `docs/SECURITY.md` — boundaries, incorrect-time impact, non-goals. Not a third-party audit. |
 | Spec acquisition (`tools/specs/fetch.py`, pinned manifest) | implemented | Paywalled standards recorded as not acquired. |
 | Nix development shells | implemented | Optional. |

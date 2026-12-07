@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/timekeeping/timekeeper.hpp"
-
 #include "chronos/core/arithmetic.hpp"
 #include "chronos/test/manual_counter.hpp"
+#include "chronos/timekeeping/timekeeper.hpp"
 
 #include <gtest/gtest.h>
 
@@ -45,6 +44,31 @@ TEST(timekeeper, rejects_update_interval_longer_than_counter_period)
     cfg.max_update_interval = 50ms;
     fixture_parts q(168'000'000, 24, cfg);
     EXPECT_EQ(q.tk.init(), errc::ok);
+}
+
+// CHR-TK-010: init rejects an unusable clocksource/config before any publication.
+TEST(timekeeper, rejects_zero_frequency_and_oversize_adjustment_bound)
+{
+    {
+        fixture_parts p(0, 32);
+        EXPECT_EQ(p.tk.init(), errc::invalid_argument);
+    }
+    {
+        timekeeper_config cfg;
+        cfg.max_frequency_adjust_ppm = 100'001; // hard ceiling in init()
+        fixture_parts p(1'000'000, 32, cfg);
+        EXPECT_EQ(p.tk.init(), errc::invalid_argument);
+    }
+    {
+        timekeeper_config cfg;
+        cfg.max_update_interval = 0ns;
+        fixture_parts p(1'000'000, 32, cfg);
+        EXPECT_EQ(p.tk.init(), errc::invalid_argument);
+    }
+    {
+        fixture_parts p(1'000'000, 0);
+        EXPECT_EQ(p.tk.init(), errc::invalid_argument);
+    }
 }
 
 TEST(timekeeper, starts_at_zero_with_unknown_utc)
@@ -151,7 +175,8 @@ TEST(timekeeper, source_frequency_changes_keep_clocks_continuous_and_exact)
     ASSERT_EQ(tk.set_frequency(frequency_offset::from_ppb(25'000)), errc::ok);
 
     // DVFS-like rate sequence; exact elapsed time accumulates per segment.
-    constexpr uint64_t rates[] = {48'000'000, 12'000'000, 32'768, 64'000'000, 1'000'000, 48'000'000};
+    constexpr uint64_t rates[] = {48'000'000, 12'000'000, 32'768,
+                                  64'000'000, 1'000'000,  48'000'000};
     int64_t expected_raw = 0;
     int64_t last_mono = 0;
     uint64_t hz = rates[0];
@@ -240,19 +265,20 @@ TEST(timekeeper, monotonic_never_decreases_under_random_adjustments_and_steps)
     {
         switch (rng() % 5U)
         {
-        case 0: p.counter.advance(rng() % 3U); break;
-        case 1: p.tk.update(); break;
-        case 2:
-        {
-            const int64_t ppb = static_cast<int64_t>(rng() % 1'000'001U) - 500'000;
-            ASSERT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(ppb)), errc::ok);
-            break;
-        }
-        case 3:
-            ASSERT_EQ(p.tk.step_realtime(nanoseconds{static_cast<int64_t>(rng() % 2'000'000'000U) - 1'000'000'000}),
-                      errc::ok);
-            break;
-        default: p.counter.advance(rng() % 4000U); break;
+            case 0: p.counter.advance(rng() % 3U); break;
+            case 1: p.tk.update(); break;
+            case 2:
+            {
+                const int64_t ppb = static_cast<int64_t>(rng() % 1'000'001U) - 500'000;
+                ASSERT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(ppb)), errc::ok);
+                break;
+            }
+            case 3:
+                ASSERT_EQ(p.tk.step_realtime(nanoseconds{
+                              static_cast<int64_t>(rng() % 2'000'000'000U) - 1'000'000'000}),
+                          errc::ok);
+                break;
+            default: p.counter.advance(rng() % 4000U); break;
         }
         const int64_t mono = p.tk.monotonic_now().time_since_epoch().count();
         const int64_t raw = p.tk.raw_monotonic_now().time_since_epoch().count();

@@ -30,7 +30,7 @@ missing), **contract** (interface only), **not implemented**.
 | iers-bulletin-c, iana-leap-seconds (TAI − UTC) | CHR-TK-004 | timekeeping | timekeeper.tai_requires_known_offset; tests/stress: stress_leap_seconds | tested |
 | impl-linux CLOCK_BOOTTIME semantics (behavioural) | CHR-TK-005 | timekeeping | timekeeper.suspend_resume_with_running_counter_advances_boottime_only, .resume_without_sleep_information_marks_boottime_incomplete | tested |
 | — Chronos contract (quality, trust, unknown UTC) | CHR-TK-008, -009, CHR-SEC-004 | core, timekeeping, discipline | time.quality_defaults_are_untrustworthy; timekeeper.starts_at_zero_with_unknown_utc; test_discipline.cpp: discipline.never_upgrades_trust_beyond_the_reference_limit | tested |
-| — Chronos contract (init validation) | CHR-TK-010 | timekeeping | timekeeper.rejects_update_interval_longer_than_counter_period | partial: zero frequency and adjustment-bound rejections untested |
+| — Chronos contract (init validation) | CHR-TK-010 | timekeeping | timekeeper.rejects_update_interval_longer_than_counter_period, .rejects_zero_frequency_and_oversize_adjustment_bound; set_frequency out_of_range; set_source_frequency(0) | tested |
 | — Chronos contract (alarm rounding) | CHR-CE-005 | timekeeping | timekeeper.ticks_for_never_fires_early_and_is_tight | tested |
 
 ## Timers
@@ -52,7 +52,7 @@ missing), **contract** (interface only), **not implemented**.
 | rfc3339 §5.6, §5.7, §5.8; rfc9557 §2.2, §3; iso-8601-1-2019 subset | CHR-CAL-002 | calendar | test_rfc3339.cpp: rfc3339.*; test_ixdtf_iso8601.cpp: ixdtf_fixture.*, iso8601.*; fuzz/calendar | tested |
 | iana-leap-seconds (file format, SHA-1 hash line), iers-bulletin-c, itu-r-tf460-6 | CHR-CAL-003 | calendar | test_leap_table.cpp: leap_table.*; test_leap_file.cpp: leap_file.*, sha1.fips_180_examples; calendar_default_leap_table_reproducible | tested |
 | rfc5905 §6 (era 1 starts 2036-02-07) | CHR-CAL-005 | calendar, ntp | test_instant.cpp: instant.ntp_eras; test_timestamp.cpp: ntp_timestamp.handles_the_2036_rollover | tested |
-| — Chronos contract (no tz database in minimal builds) | CHR-CAL-006 | calendar | — | partial: holds by construction (no tz code exists); no symbol scan |
+| — Chronos contract (no tz database in minimal builds) | CHR-CAL-006 | calendar | tools/audit/check_no_tzdb.py (ctest `calendar_no_tzdb`) | tested (source + calendar archive scan) |
 
 ## Synchronisation, discipline, RTC
 
@@ -117,7 +117,7 @@ driver-api/ptp.rst; ieee-1588-2019 and ieee-802.1as-2020 were not acquired.
 | posix-2024 nanosleep, clock_nanosleep | CHR-CMP-002, -003 | compat | test_sleep.cpp: posix_sleep.* | tested |
 | posix-2024 timer_create/timer_settime/timer_gettime/timer_getoverrun/timer_delete | CHR-CMP-002 | compat | test_posix_timer.cpp: posix_timer_test.*, posix_timer_unregistered.* | tested (restricted: no signal notification; CLOCK_MONOTONIC and CLOCK_REALTIME only) |
 | cpp-n4861 [time.clock.steady], [time.clock.system]; c-n2310 §7.27; newlib/picolibc hooks | CHR-CMP-001, -004, -008 | compat | examples/qemu_std_chrono: qemu_std_chrono, qemu_std_chrono_picolibc (preset arm-qemu-mps2); examples/portable_clock: portable_clock_host, portable_clock_qemu | tested (QEMU) |
-| — Chronos contract (no host libc override, hybrid mode) | CHR-CMP-005, CHR-PRF-002 | compat | portable_clock_host (host build links no Chronos) | partial: hybrid sharing not tested in one program |
+| — Chronos contract (no host libc override, hybrid mode) | CHR-CMP-005, CHR-PRF-002 | compat | portable_clock_host (host build links no Chronos); examples/qemu_std_chrono (native + std::chrono::steady_clock / system_clock share one Chronos instance under QEMU) | tested (host: no libc override; QEMU: hybrid sharing in one firmware) |
 
 ## Platforms, simulation, general
 
@@ -135,4 +135,4 @@ driver-api/ptp.rst; ieee-1588-2019 and ieee-802.1as-2020 were not acquired.
 | — Chronos contract (allocation/exception/RTTI) | CHR-GEN-001 | all | symbol_audit (ctest -L audit); bare-metal build-time audit | tested |
 | — Chronos contract (bounded diagnostics, measurement) | CHR-OBS-001, -002, -003 | all | bench/, src/*/bench, tools/ci/size_report.py | partial: host timings and archive sizes only; no target latency, stack or jitter measurement |
 | — Chronos contract (package, presets, spec acquisition) | CHR-DX-001, -002, -003 | all, tools/specs | package_install, package_consumer_* (ctest -L package); `fetch.py --verify`, `--check-metadata` (manual) | tested |
-| — Chronos contract (profiles) | CHR-PRF-001, -003 | build | — | partial: profile presets exist, not run in CI; no minimal-firmware symbol scan |
+| — Chronos contract (profiles) | CHR-PRF-001, -003 | build | configure+build presets `profile-minimal` / `standalone` / `networked` / `precision` (local); minimal archives exclude calendar/ntp/ptp/gnss/sim | tested locally (not yet a CI job); bare-metal minimal firmware symbol scan still open |

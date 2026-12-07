@@ -179,8 +179,8 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
 4. **Cortex-A (§21).**
    - Done for bring-up: vexpress-a9 QEMU runs global/private timer, GIC PPI IRQ via VBAR,
      timekeeper with VFP enable + cpsr_irq_lock.
-   - Still open: Cortex-A microkernel pattern (kernel monotonic vs user sync/protocol); do not
-     modify Elysium.
+   - Microkernel split sketched (docs only): `docs/design/cortex-a-microkernel-split.md`.
+     Implementation and Elysium edits remain out of scope until scheduled.
 5. **Security and adversarial review (§23, §25, §27).**
    - Trust-model doc: `docs/SECURITY.md` (in-tree).
    - Still open: independent adversarial review of ntp, ptp, gnss and compat.
@@ -188,8 +188,11 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
    - On QEMU or target: cycle counts and footprint per module. `tools/ci/size_report.py` exists.
    - Stack measurement and interrupt latency. No hard real-time claims from emulation.
 7. **Reliability (§26).**
-   - A wall-clock endurance soak (the current stress tests are simulated time).
-   - A test for removing a clockevent handler while an expiry races it.
+   - Wall-clock soak launcher in-tree: `tools/ci/run_wall_clock_soak.sh` (commit-pinned;
+     pointer `~/chronos-recovery/soak-latest.path`). Accelerated stress remains
+     `tools/ci/run_preset.sh stress` / `CHRONOS_STRESS_SCALE`. Overnight/silicon soaks still open.
+   - Clockevent handler removal while expiry races: covered (sim IRQ-latency window + Linux
+     timerfd cross-thread clear; see CHR-CE-004 in TRACEABILITY).
 8. **Protocol gaps.** These are documented as unsupported; implement only if justified.
    - NTP: interleaved mode (RFC 9769); NTS client fields have unit/fuzz/sim-peer tests (toy AEAD);
      NTS-KE/TLS and server side remain out of tree; RFC 8573 CMAC is an interface only.
@@ -198,11 +201,9 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
    - GNSS: sub-second pulse labelling, vendor binary protocols.
    - Investigate RP2040 and ESP32 (§21).
 9. **Smaller follow-ups.**
-   - `compat_newlib` and `compat_picolibc` hooks for standard `timer_create`.
-   - `src/compat/posix_clock.cpp` should use `core::detail::floor_div`.
-   - Wheel index: arming a deadline before the wheel's base costs about 100× a normal insert.
-   - A "derived/flywheel" flag on observations (from the GNSS report).
-   - A stratum field in `clock_quality` and an entropy interface in core (from the NTP report).
+   - Most §7.9 items landed on `local/integration` (timer_* hooks, floor_div, wheel overdue,
+     derived/flywheel, stratum, entropy interface). Remaining: wheel insert cost before base is
+     mitigated by overdue list but still worth a bench note; release packaging only with approval.
 
 ## 8. How to resume
 

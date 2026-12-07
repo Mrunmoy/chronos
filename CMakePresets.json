@@ -95,7 +95,11 @@
         { "name": "arm-qemu-microbit", "configurePreset": "arm-qemu-microbit" },
         { "name": "stress", "configurePreset": "stress" },
         { "name": "bench", "configurePreset": "bench" },
-        { "name": "integration", "configurePreset": "integration" }
+        { "name": "integration", "configurePreset": "integration" },
+        { "name": "profile-minimal", "configurePreset": "profile-minimal" },
+        { "name": "profile-standalone", "configurePreset": "profile-standalone" },
+        { "name": "profile-networked", "configurePreset": "profile-networked" },
+        { "name": "profile-precision", "configurePreset": "profile-precision" }
     ],
     "testPresets": [
         { "name": "test-base", "hidden": true, "output": { "outputOnFailure": true },

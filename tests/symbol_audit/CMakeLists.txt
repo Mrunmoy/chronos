@@ -61,4 +61,14 @@ else()
         COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/audit/check_symbols.py"
                 --nm "${CMAKE_NM}" ${_archives} $<TARGET_OBJECTS:chronos_header_probe>)
     set_tests_properties(symbol_audit PROPERTIES LABELS "audit")
+
+    # CHR-CAL-006: calendar must not ship or link a time-zone database.
+    set(_calendar_archives "")
+    if(TARGET chronos_calendar)
+        list(APPEND _calendar_archives "$<TARGET_FILE:chronos_calendar>")
+    endif()
+    add_test(NAME calendar_no_tzdb
+        COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/audit/check_no_tzdb.py"
+                --nm "${CMAKE_NM}" ${_calendar_archives})
+    set_tests_properties(calendar_no_tzdb PROPERTIES LABELS "audit;calendar")
 endif()

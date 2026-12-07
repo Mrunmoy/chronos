@@ -162,8 +162,11 @@ The interop tests share interface names and run serially (`run_preset.sh integra
 | `sim_long_run` | 30 days, 32-bit and 16-bit counters with drift and temperature | exact counter extension across ~1.3 million wraps, closed-form drift |
 | `chronos_timers_stress` | randomised model and concurrency tests at 40× scale | as `timer_model.*`, `timer_concurrency.*` |
 
-**Wall-clock endurance**: no long real-time run (hours, overnight, on host or target) has been
-made. Stress runs above are accelerated simulation and do not substitute for it.
+**Wall-clock endurance**: `tools/ci/run_wall_clock_soak.sh` re-runs the accelerated stress
+binaries until a real wall-clock deadline (commit-pinned `manifest.txt`, live `status`,
+`iterations.log`). It does not replace silicon soaks. Check a running soak with
+`cat "$(cat ~/chronos-recovery/soak-latest.path)/status"` and `tail` of `iterations.log`.
+Elevated accelerated runs use `CHRONOS_STRESS_SCALE` with `tools/ci/run_preset.sh stress`.
 
 ## Performance and size
 
