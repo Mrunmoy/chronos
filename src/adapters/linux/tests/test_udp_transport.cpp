@@ -114,7 +114,11 @@ TEST_P(udp_family_test, loopback_exchange_with_software_timestamps)
     ASSERT_EQ(a.attach(oa), errc::ok);
     ASSERT_EQ(b.attach(ob), errc::ok);
     const sync::transport_caps caps = a.caps();
-    EXPECT_TRUE(caps.software_rx_timestamps);
+    if (!caps.software_rx_timestamps)
+    {
+        // e.g. qemu-user, which does not translate SO_TIMESTAMPNS; caps must say so honestly.
+        GTEST_SKIP() << "socket timestamping not available on this kernel/emulator";
+    }
 
     const std::array<uint8_t, 48> payload{0x23, 1, 2, 3, 4, 5};
     sync::tx_request req;
@@ -226,6 +230,11 @@ TEST(udp_transport, timestamps_in_the_injected_local_domain)
     }
     const int64_t after = tk.monotonic_now().time_since_epoch().count();
     ASSERT_EQ(ob.rx.size(), 1U);
+    if (!b.caps().software_rx_timestamps)
+    {
+        EXPECT_FALSE(ob.rx[0].ts.valid());
+        GTEST_SKIP() << "socket timestamping not available on this kernel/emulator";
+    }
     ASSERT_TRUE(ob.rx[0].ts.valid());
     EXPECT_GE(ob.rx[0].ts.value.count() + ob.rx[0].ts.uncertainty.count(), before);
     EXPECT_LE(ob.rx[0].ts.value.count() - ob.rx[0].ts.uncertainty.count(), after);
@@ -276,8 +285,9 @@ TEST(udp_transport, closing_completes_outstanding_requests_as_unavailable)
     a.service();
     EXPECT_EQ(o.last_state, sync::transport_state::unavailable);
     EXPECT_EQ(o.total_completions, 2);
-    // Token 5 may have been sent and timestamped before close(); token 6 never left.
-    EXPECT_EQ(o.statuses[6], errc::unavailable);
+    // Token 5 may have been sent and timestamped before close(); token 6 never left while 5
+    // awaited its timestamp. Without tx timestamps nothing waits and both were sent.
+    EXPECT_EQ(o.statuses[6], a.caps().software_tx_timestamps ? errc::unavailable : errc::ok);
 }
 
 TEST(udp_transport, rejects_wrong_family_and_port_zero)
