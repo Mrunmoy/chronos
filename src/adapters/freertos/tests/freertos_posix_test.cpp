@@ -136,8 +136,9 @@ void writer_task(void*)
         g_writes.fetch_add(1, std::memory_order_relaxed);
         // Busy work so the tick frequently lands while this task runs (and, with the mutex,
         // inside a write section).
-        for (volatile int spin = 0; spin < 2000; spin = spin + 1)
+        for (int spin = 0; spin < 2000; ++spin)
         {
+            std::atomic_signal_fence(std::memory_order_seq_cst); // keeps the loop
         }
     }
     vTaskSuspend(nullptr);
