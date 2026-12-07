@@ -221,10 +221,6 @@ public:
         {
             return errc::unsynchronised;
         }
-        if (utc_seconds > k_max_effective || utc_seconds < -k_max_effective)
-        {
-            return errc::overflow;
-        }
         // Largest entry whose UTC start is <= utc_seconds.
         std::size_t lo = 0;
         std::size_t hi = m_entries.size();
@@ -248,6 +244,10 @@ public:
         else
         {
             const std::size_t i = lo - 1;
+            if (detail::add_overflows(utc_seconds, -accumulated(i)))
+            {
+                return errc::overflow;
+            }
             loc.posix_seconds = utc_seconds - accumulated(i);
             const std::size_t n = i + 1;
             if (n < m_entries.size() && m_entries[n].tai_minus_utc > m_entries[i].tai_minus_utc &&

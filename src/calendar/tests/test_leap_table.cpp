@@ -149,15 +149,22 @@ TEST(leap_table, negative_leap_second_skips_2359_59)
 TEST(leap_table, extreme_inputs_do_not_overflow)
 {
     const leap_table t = default_leap_table();
-    EXPECT_EQ(t.to_posix(utc_instant{std::numeric_limits<int64_t>::max(), 0}).error(),
-              errc::overflow);
-    EXPECT_EQ(t.to_posix(utc_instant{std::numeric_limits<int64_t>::min(), 0}).error(),
-              errc::overflow);
+    EXPECT_EQ(t.to_posix(utc_instant{std::numeric_limits<int64_t>::max(), 0}).error(), errc::stale);
+    EXPECT_EQ(t.to_posix(utc_instant{std::numeric_limits<int64_t>::min(), 0}).value().seconds,
+              std::numeric_limits<int64_t>::min());
     EXPECT_EQ(t.to_utc(tai_instant{std::numeric_limits<int64_t>::min(), 0}).error(),
               errc::overflow);
     EXPECT_EQ(t.to_utc(posix_instant{std::numeric_limits<int64_t>::max(), 0}).error(), errc::stale);
     EXPECT_EQ(t.to_utc(posix_instant{std::numeric_limits<int64_t>::min(), 0}).value().seconds,
               std::numeric_limits<int64_t>::min());
+    // Regression (fuzz): instants far before the table round-trip in both directions.
+    for (const int64_t s :
+         {int64_t{-7'600'000'000'000'000'000}, std::numeric_limits<int64_t>::min() + 1})
+    {
+        const utc_instant u = t.to_utc(posix_instant{s, 1}).value();
+        EXPECT_EQ(t.to_posix(u).value(), (posix_instant{s, 1}));
+        EXPECT_TRUE(t.to_civil(u).has_value());
+    }
 }
 
 } // namespace
