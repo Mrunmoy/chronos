@@ -134,7 +134,7 @@ struct expiry_event
     void* context{nullptr};    ///< As given to create().
     monotonic_time deadline{}; ///< Scheduled expiry this event stands for (monotonic).
     monotonic_time now{};      ///< Dispatch time passed by the caller.
-    nanoseconds lateness{0};   ///< now - deadline (never negative).
+    nanoseconds lateness{0};   ///< now - deadline (never negative; saturates at int64 max).
     uint32_t expirations{1};   ///< Expirations represented (> 1 only for coalesce).
     uint32_t missed{0};        ///< Periods dropped by skip, or beyond the catch_up bound.
     uint32_t arm_epoch{0};     ///< Arming this event belongs to (see is_current()).

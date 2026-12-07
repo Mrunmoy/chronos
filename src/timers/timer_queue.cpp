@@ -541,7 +541,7 @@ bool basic_timer_queue<Index>::pop_locked(int64_t now_ns, expiry_event& out) noe
     out.context = s.context;
     out.deadline = monotonic_time{nanoseconds{deadline}};
     out.now = monotonic_time{nanoseconds{now_ns}};
-    out.lateness = nanoseconds{now_ns - deadline};
+    out.lateness = nanoseconds{saturating_sub(now_ns, deadline)}; // >= 0; saturates at int64 max
     out.expirations = saturate_u32(expirations);
     out.missed = saturate_u32(missed);
     out.arm_epoch = s.arm_epoch;
