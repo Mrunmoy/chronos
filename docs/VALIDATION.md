@@ -85,7 +85,7 @@ code; corpora and crashes are kept per run.
 | Class | Command | Status |
 |---|---|---|
 | AArch64 Linux user mode | `nix develop .#aarch64 -c sh -c 'cmake --preset aarch64-linux && cmake --build build/aarch64-linux -j2 && ctest --test-dir build/aarch64-linux'` | Preset and toolchain file exist; tests run under `qemu-aarch64`. The toolchain file expects `aarch64-unknown-linux-gnu-*` compilers from the Nix shell. |
-| ARM bare metal (Cortex-M) | `nix develop .#arm` provides `gcc-arm-embedded` and QEMU | **Planned**: no toolchain file, firmware target or QEMU runner yet. Acceptance demo (CHR-CMP-001) runs here: std/POSIX calls observed to follow a controlled Chronos clock, with size/stack/static-memory measurements. |
+| ARM bare metal (Cortex-M, Cortex-A9) | `arm-cortex-m0plus`, `arm-cortex-m4`, `arm-cortex-m7`, `arm-cortex-a9` presets (Nix `.#arm` shell or `tools/setup/ubuntu.sh`) | Library cross-compilation only so far. **Planned**: firmware target and QEMU runner; acceptance demo (CHR-CMP-001) runs here: std/POSIX calls observed to follow a controlled Chronos clock, with size/stack/static-memory measurements. |
 | Renode / RTOS host ports | — | **Planned** with the adapters. |
 
 Cross-compilation and symbol inspection alone never count as execution evidence.

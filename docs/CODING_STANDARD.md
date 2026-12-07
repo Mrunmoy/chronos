@@ -8,7 +8,10 @@ layout; this file is the source of truth for everything else.
 - C++20. Library code under `src/` (except `src/sim`, `src/adapters/linux` and tests):
   no dynamic allocation, no exceptions (`-fno-exceptions`), no RTTI (`-fno-rtti`), no
   `std::function`, no hidden-allocation containers.
-- Core modules must build freestanding-friendly: only `<cstdint>`, `<cstddef>`, `<cstring>`,
+- Core modules use no operating-system API and build for bare-metal targets with a hosted C++
+  library implementation of the headers below (libstdc++ over newlib or picolibc). They are not
+  `-ffreestanding` builds: libstdc++ 13 does not provide `<chrono>` in freestanding mode. Allowed
+  headers: only `<cstdint>`, `<cstddef>`, `<cstring>`,
   `<atomic>`, `<array>`, `<span>`, `<chrono>`, `<ratio>`, `<limits>`, `<type_traits>`, `<bit>`,
   `<utility>`, `<concepts>`.
 - Floating point only in modules that declare it optional (`CHRONOS_DISCIPLINE_FLOAT`) and never

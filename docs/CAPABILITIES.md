@@ -79,8 +79,8 @@ Validated with: GCC 13.3 and Clang 18.1 on x86-64 Linux, presets `host-debug`, `
 | Capability | Status | Limits |
 |---|---|---|
 | x86-64 Linux host (GCC, Clang, sanitizers) | implemented+verified | |
-| AArch64 Linux under qemu-aarch64 | implemented | Preset and toolchain file exist; requires the Nix `aarch64` shell; not re-run for this matrix. |
-| ARM Cortex-M (bare metal) | experimental | `timekeeper.cpp` compiles with arm-none-eabi-g++ 13.2 for Cortex-M4 and Cortex-M0+ in hosted mode with no allocation or exception references; nothing is executed on ARM yet and there is no CMake toolchain file. |
+| AArch64 Linux under qemu-aarch64 | implemented + verified | `aarch64-linux` preset with either the Nix `aarch64` shell or `tools/setup/ubuntu.sh`; 51/51 tests pass under qemu-aarch64 (emulation, not hardware). |
+| ARM Cortex-M0+/M4F/M7 and Cortex-A9 (bare metal) | experimental | Library modules cross-compile with `-Werror` via `cmake/toolchains/arm-none-eabi.cmake` (`arm-cortex-*` presets); timekeeper text 5.7 KB on Cortex-M0+ (MinSizeRel). Nothing executed on ARM bare metal yet. |
 | Freestanding (`-ffreestanding`) builds | unsupported | libstdc++ 13 does not provide `<chrono>` in freestanding mode and core uses it; builds need a hosted C++ library (e.g. newlib's libstdc++). |
 | FreeRTOS, ThreadX, Zephyr, Cortex-A9, MINIX-style microkernel adapters | planned | |
 
