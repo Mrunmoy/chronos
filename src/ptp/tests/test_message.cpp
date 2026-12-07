@@ -5,8 +5,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstring>
+#include <span>
 #include <vector>
 
 namespace chronos::ptp
@@ -292,18 +294,23 @@ TEST(ptp_message, tlv_suffix_rules)
     EXPECT_FALSE(r.next(t));
     EXPECT_EQ(r.error(), errc::ok);
 
+    // Mutated copies live in a fixed array (GCC -O3 -Wnull-dereference cannot see through
+    // std::vector copies); spans select the bytes handed to decode().
+    std::array<uint8_t, 44 + 12 + 2> bad{};
+    const auto reset = [&] { std::copy(v.begin(), v.end(), bad.begin()); };
+    const std::span<const uint8_t> same{bad.data(), v.size()};
     // Odd TLV length (linuxptp: -EBADMSG).
-    auto bad = v;
+    reset();
     bad[44 + 3] = 0x01;
-    EXPECT_EQ(decode(bad, m), errc::malformed);
+    EXPECT_EQ(decode(same, m), errc::malformed);
     // TLV length running past messageLength.
-    bad = v;
+    reset();
     bad[44 + 9] = 0x04;
-    EXPECT_EQ(decode(bad, m), errc::malformed);
+    EXPECT_EQ(decode(same, m), errc::malformed);
     // Trailing bytes inside messageLength that do not form a TLV header.
-    bad = v;
-    bad.push_back(0);
-    bad.push_back(0);
+    reset();
+    bad[v.size()] = 0;
+    bad[v.size() + 1] = 0;
     bad[3] = static_cast<uint8_t>(bad.size());
     EXPECT_EQ(decode(bad, m), errc::malformed);
 

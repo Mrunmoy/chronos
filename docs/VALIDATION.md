@@ -42,9 +42,7 @@ report to the job summary; the coverage job uploads an HTML report.
 
 Every test preset except `stress` and `integration` excludes the `stress` label. Interop tests
 (label `interop`, registered with `NO_UNIT_LABEL`) exist only with `CHRONOS_INTEROP_TESTS=ON`,
-which only the `integration` preset sets. `host-release`
-and `clang-release` exist but are not in CI: GCC 13 at `-O3` reports a `-Wnull-dereference`
-warning (an error with `CHRONOS_WERROR`) in `src/ptp/tests/test_message.cpp`.
+which only the `integration` preset sets.
 
 Warnings are errors (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow
 -Wold-style-cast` and more, `cmake/chronos.cmake`). Library targets build with `-fno-exceptions

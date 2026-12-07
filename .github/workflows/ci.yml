@@ -36,7 +36,9 @@ jobs:
       matrix:
         preset:
           - host-debug
+          - host-release
           - clang-debug
+          - clang-release
           - asan
           - tsan
           - coverage
