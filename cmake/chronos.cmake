@@ -36,10 +36,20 @@ function(chronos_apply_library_flags target)
     chronos_apply_sanitizers(${target})
 endfunction()
 
-# chronos_add_module(<name> [INTERFACE] [SOURCES ...] [PUBLIC_DEPS ...] [PRIVATE_DEPS ...])
+# chronos_add_module(<name> [INTERFACE] [HOST_ONLY] [HOSTED] [SOURCES ...] [PUBLIC_DEPS ...]
+#                    [PRIVATE_DEPS ...])
 # Creates chronos_<name> with alias chronos::<name>, headers under include/chronos/<name>/.
+#   HOST_ONLY  not created on bare-metal (CMAKE_SYSTEM_NAME Generic) builds; callers test
+#              if(TARGET chronos_<name>) before using it.
+#   HOSTED     host-side infrastructure that may allocate and use the full standard library
+#              (e.g. the simulator): no -fno-exceptions/-fno-rtti library flags and not
+#              registered in CHRONOS_MODULE_TARGETS, so the symbol audit skips it. Still
+#              installed and exported.
 function(chronos_add_module name)
-    cmake_parse_arguments(ARG "INTERFACE" "" "SOURCES;PUBLIC_DEPS;PRIVATE_DEPS" ${ARGN})
+    cmake_parse_arguments(ARG "INTERFACE;HOST_ONLY;HOSTED" "" "SOURCES;PUBLIC_DEPS;PRIVATE_DEPS" ${ARGN})
+    if(ARG_HOST_ONLY AND CMAKE_SYSTEM_NAME STREQUAL "Generic")
+        return()
+    endif()
     set(_target chronos_${name})
     set(_inc "${CMAKE_CURRENT_SOURCE_DIR}/include")
     if(ARG_INTERFACE OR NOT ARG_SOURCES)
@@ -56,7 +66,11 @@ function(chronos_add_module name)
             $<BUILD_INTERFACE:${_inc}> $<INSTALL_INTERFACE:include>)
         target_compile_features(${_target} PUBLIC cxx_std_20)
         chronos_apply_warnings(${_target})
-        chronos_apply_library_flags(${_target})
+        if(ARG_HOSTED)
+            chronos_apply_sanitizers(${_target})
+        else()
+            chronos_apply_library_flags(${_target})
+        endif()
         if(ARG_PUBLIC_DEPS)
             target_link_libraries(${_target} PUBLIC ${ARG_PUBLIC_DEPS})
         endif()
@@ -66,16 +80,21 @@ function(chronos_add_module name)
     endif()
     set_target_properties(${_target} PROPERTIES EXPORT_NAME ${name})
     add_library(chronos::${name} ALIAS ${_target})
-    set_property(GLOBAL APPEND PROPERTY CHRONOS_MODULE_TARGETS ${_target})
+    if(NOT ARG_HOSTED)
+        set_property(GLOBAL APPEND PROPERTY CHRONOS_MODULE_TARGETS ${_target})
+    endif()
     if(EXISTS "${_inc}")
         install(DIRECTORY "${_inc}/" DESTINATION include)
     endif()
     install(TARGETS ${_target} EXPORT chronos-targets ARCHIVE DESTINATION lib)
 endfunction()
 
-# chronos_add_test(<name> SOURCES ... DEPS ...): host GoogleTest executable registered with CTest.
+# chronos_add_test(<name> SOURCES ... DEPS ... [LABELS ...] [NO_UNIT_LABEL] [PROPERTIES ...]):
+# host GoogleTest executable whose tests are registered with CTest. Every test gets LABELS plus
+# "unit" unless NO_UNIT_LABEL is given (interop, stress and other tests outside the default unit
+# set). PROPERTIES are extra single-valued CTest properties (e.g. RUN_SERIAL TRUE TIMEOUT 120).
 function(chronos_add_test name)
-    cmake_parse_arguments(ARG "" "" "SOURCES;DEPS;LABELS" ${ARGN})
+    cmake_parse_arguments(ARG "NO_UNIT_LABEL" "" "SOURCES;DEPS;LABELS;PROPERTIES" ${ARGN})
     if(NOT CHRONOS_BUILD_TESTS)
         return()
     endif()
@@ -85,7 +104,26 @@ function(chronos_add_test name)
     chronos_apply_warnings(${name})
     chronos_apply_sanitizers(${name})
     include(GoogleTest)
-    gtest_discover_tests(${name} DISCOVERY_TIMEOUT 120 DISCOVERY_MODE PRE_TEST PROPERTIES LABELS "${ARG_LABELS};unit")
+    set(_labels ${ARG_LABELS})
+    if(NOT ARG_NO_UNIT_LABEL)
+        list(APPEND _labels unit)
+    endif()
+    set(_props "")
+    if(ARG_PROPERTIES)
+        set(_props PROPERTIES ${ARG_PROPERTIES})
+    endif()
+    gtest_discover_tests(${name} DISCOVERY_TIMEOUT 120 DISCOVERY_MODE PRE_TEST ${_props})
+    # LABELS is list-valued, which gtest_discover_tests(PROPERTIES) flattens (only the first
+    # label would survive). Apply it from a CTest include that runs after discovery, using the
+    # <target>_TESTS list the discovery script defines.
+    if(_labels)
+        set(_label_script "${CMAKE_CURRENT_BINARY_DIR}/${name}_labels.cmake")
+        file(WRITE "${_label_script}"
+            "if(${name}_TESTS)\n"
+            "    set_tests_properties(\${${name}_TESTS} PROPERTIES LABELS \"${_labels}\")\n"
+            "endif()\n")
+        set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES "${_label_script}")
+    endif()
 endfunction()
 
 # Add every immediate subdirectory of the current source dir that has a CMakeLists.txt, so

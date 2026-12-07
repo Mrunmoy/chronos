@@ -2,4 +2,16 @@
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 @PACKAGE_INIT@
 include("${CMAKE_CURRENT_LIST_DIR}/chronos-targets.cmake")
+
+# Components are the exported targets: find_package(chronos COMPONENTS timekeeping
+# timers_tickless) succeeds when chronos::timekeeping and chronos::timers_tickless were built
+# and installed (modules depend on the profile and CHRONOS_WITH_<MODULE> options).
+foreach(_chronos_comp IN LISTS ${CMAKE_FIND_PACKAGE_NAME}_FIND_COMPONENTS)
+    if(TARGET chronos::${_chronos_comp})
+        set(${CMAKE_FIND_PACKAGE_NAME}_${_chronos_comp}_FOUND TRUE)
+    else()
+        set(${CMAKE_FIND_PACKAGE_NAME}_${_chronos_comp}_FOUND FALSE)
+    endif()
+endforeach()
+unset(_chronos_comp)
 check_required_components(chronos)
