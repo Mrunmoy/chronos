@@ -88,7 +88,8 @@ namespace detail
 
 [[nodiscard]] constexpr int64_t floor_mod(int64_t a, int64_t b) noexcept
 {
-    return a - floor_div(a, b) * b;
+    const int64_t r = a % b; // no multiplication: safe for INT64_MIN
+    return (r != 0 && ((r < 0) != (b < 0))) ? r + b : r;
 }
 } // namespace detail
 
@@ -214,7 +215,7 @@ inline constexpr int32_t k_max_offset_s = 24 * 3600 - 1;
         return errc::invalid_argument;
     }
     const int64_t days = detail::floor_div(t.seconds, k_seconds_per_day);
-    int64_t tod = t.seconds - days * k_seconds_per_day + offset_s;
+    int64_t tod = detail::floor_mod(t.seconds, k_seconds_per_day) + offset_s;
     int64_t day_adj = 0;
     if (tod < 0)
     {
