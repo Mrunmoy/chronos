@@ -85,7 +85,7 @@ function(chronos_add_test name)
     chronos_apply_warnings(${name})
     chronos_apply_sanitizers(${name})
     include(GoogleTest)
-    gtest_discover_tests(${name} DISCOVERY_TIMEOUT 60 PROPERTIES LABELS "${ARG_LABELS};unit")
+    gtest_discover_tests(${name} DISCOVERY_TIMEOUT 120 DISCOVERY_MODE PRE_TEST PROPERTIES LABELS "${ARG_LABELS};unit")
 endfunction()
 
 # Add every immediate subdirectory of the current source dir that has a CMakeLists.txt, so

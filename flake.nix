@@ -41,6 +41,20 @@
             '';
           };
 
+          # AArch64 Linux cross build of the host test suite, executed under qemu-aarch64.
+          aarch64 = pkgs.mkShell {
+            name = "chronos-aarch64";
+            packages = [
+              pkgs.pkgsCross.aarch64-multiplatform.buildPackages.gcc
+              pkgs.qemu
+              pkgs.cmake
+              pkgs.ninja
+            ];
+            CHRONOS_AARCH64_GTEST = "${pkgs.pkgsCross.aarch64-multiplatform.gtest}";
+            CHRONOS_AARCH64_GTEST_DEV = "${pkgs.pkgsCross.aarch64-multiplatform.gtest.dev}";
+            CHRONOS_AARCH64_SYSROOT = "${pkgs.pkgsCross.aarch64-multiplatform.stdenv.cc.libc}";
+          };
+
           # Slim shell used by CI for cross-compilation, QEMU acceptance and footprint checks.
           arm = pkgs.mkShell {
             name = "chronos-arm";

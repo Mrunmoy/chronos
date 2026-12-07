@@ -5,7 +5,7 @@
 /// @brief Single-writer sequence lock for publishing trivially copyable state to lock-free
 ///        readers, including on 32-bit cores where 64-bit loads and stores are not atomic.
 ///
-/// The payload is stored as relaxed 32-bit atomic words, so concurrent reads are data-race-free
+/// The payload is stored as relaxed atomic machine words (32-bit on 32-bit cores), so concurrent reads are data-race-free
 /// in the C++ memory model (and ThreadSanitizer-clean) while compiling to plain loads/stores on
 /// Cortex-M0 and above. Writers must be serialised externally.
 
@@ -34,7 +34,10 @@ class seqlock
 public:
     static_assert(std::is_trivially_copyable_v<T>, "seqlock payload must be trivially copyable");
 
-    static constexpr size_t k_words = (sizeof(T) + sizeof(uint32_t) - 1U) / sizeof(uint32_t);
+    /// Payload word: 64-bit where 64-bit atomics are lock-free and native, else 32-bit.
+    using word = std::conditional_t<(sizeof(void*) >= 8U) && std::atomic<uint64_t>::is_always_lock_free,
+                                    uint64_t, uint32_t>;
+    static constexpr size_t k_words = (sizeof(T) + sizeof(word) - 1U) / sizeof(word);
 
     // ── construction ────────────────────────────────────────────
 
@@ -96,7 +99,7 @@ public:
     /// @brief Copy the payload. Only meaningful between read_begin and a successful read_valid.
     [[nodiscard]] T load() const noexcept
     {
-        std::array<uint32_t, k_words> words{};
+        std::array<word, k_words> words{};
         for (size_t i = 0; i < k_words; ++i)
         {
             words[i] = m_words[i].load(std::memory_order_relaxed);
@@ -157,7 +160,7 @@ public:
 private:
     void store_words(const T& value) noexcept
     {
-        std::array<uint32_t, k_words> words{};
+        std::array<word, k_words> words{};
         std::memcpy(words.data(), &value, sizeof(T));
         for (size_t i = 0; i < k_words; ++i)
         {
@@ -166,7 +169,7 @@ private:
     }
 
     std::atomic<uint32_t> m_seq{0};
-    std::array<std::atomic<uint32_t>, k_words> m_words{};
+    std::array<std::atomic<word>, k_words> m_words{};
 };
 
 } // namespace chronos::core

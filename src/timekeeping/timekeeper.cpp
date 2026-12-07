@@ -92,10 +92,11 @@ errc timekeeper::init() noexcept
     m_shadow.raw_mult = sc.value().mult;
     m_shadow.shift = sc.value().shift;
     m_shadow.max_delta = sc.value().max_input;
-    m_shadow.quality = clock_quality{};
     m_shadow.boottime_complete = true;
+    m_quality_shadow = clock_quality{};
     m_stats = timekeeper_stats{};
     publish();
+    publish_quality();
     return errc::ok;
 }
 
@@ -126,7 +127,8 @@ timekeeper::reading timekeeper::reading_from(const state& s, uint64_t now) const
     r.raw = project(s.raw_ns, s.raw_frac, delta, s.raw_mult, s.shift, s.max_delta);
     r.offs_real = s.offs_real;
     r.offs_boot = s.offs_boot;
-    r.quality = s.quality;
+    r.tai_offset_ns = s.tai_offset_ns;
+    r.tai_valid = s.tai_valid;
     return r;
 }
 
@@ -175,11 +177,11 @@ result<nanoseconds> timekeeper::select(const reading& r, clock_id id) noexcept
     case clock_id::boottime: return nanoseconds{r.mono + r.offs_boot};
     case clock_id::realtime: return nanoseconds{r.mono + r.offs_real};
     case clock_id::tai:
-        if (!r.quality.tai_offset_valid)
+        if (!r.tai_valid)
         {
             return errc::unsynchronised;
         }
-        return nanoseconds{r.mono + r.offs_real + int64_t{r.quality.tai_offset_s} * 1'000'000'000};
+        return nanoseconds{r.mono + r.offs_real + r.tai_offset_ns};
     }
     return errc::invalid_argument;
 }
@@ -239,7 +241,7 @@ realtime_time timekeeper::to_realtime(monotonic_time t) const noexcept
 
 clock_quality timekeeper::quality() const noexcept
 {
-    return m_published.read().quality;
+    return m_quality.read();
 }
 
 frequency_offset timekeeper::frequency() const noexcept
@@ -333,6 +335,11 @@ void timekeeper::publish() noexcept
     m_published.write(m_shadow);
 }
 
+void timekeeper::publish_quality() noexcept
+{
+    m_quality.write(m_quality_shadow);
+}
+
 void timekeeper::update() noexcept
 {
     core::scoped_lock guard(m_lock);
@@ -408,24 +415,32 @@ errc timekeeper::set_tai_offset(int16_t tai_minus_utc_s) noexcept
         return errc::out_of_range;
     }
     core::scoped_lock guard(m_lock);
-    m_shadow.quality.tai_offset_s = tai_minus_utc_s;
-    m_shadow.quality.tai_offset_valid = true;
+    m_shadow.tai_offset_ns = int64_t{tai_minus_utc_s} * 1'000'000'000;
+    m_shadow.tai_valid = true;
+    m_quality_shadow.tai_offset_s = tai_minus_utc_s;
+    m_quality_shadow.tai_offset_valid = true;
     publish();
+    publish_quality();
     return errc::ok;
 }
 
 void timekeeper::set_quality(const clock_quality& q) noexcept
 {
     core::scoped_lock guard(m_lock);
-    const bool tai_valid = m_shadow.quality.tai_offset_valid;
-    const int16_t tai = m_shadow.quality.tai_offset_s;
-    m_shadow.quality = q;
-    if (!q.tai_offset_valid && tai_valid)
+    m_quality_shadow = q;
+    if (q.tai_offset_valid && q.tai_offset_s >= 0)
     {
-        m_shadow.quality.tai_offset_valid = true;
-        m_shadow.quality.tai_offset_s = tai;
+        m_shadow.tai_offset_ns = int64_t{q.tai_offset_s} * 1'000'000'000;
+        m_shadow.tai_valid = true;
+        publish();
     }
-    publish();
+    else if (m_shadow.tai_valid)
+    {
+        // Quality updates that carry no TAI information keep the known offset.
+        m_quality_shadow.tai_offset_valid = true;
+        m_quality_shadow.tai_offset_s = static_cast<int16_t>(m_shadow.tai_offset_ns / 1'000'000'000);
+    }
+    publish_quality();
 }
 
 void timekeeper::set_step_policy(const step_policy& p) noexcept
@@ -474,12 +489,12 @@ errc timekeeper::resume(const nanoseconds* slept) noexcept
     {
         // Unknown sleep: boottime and realtime are both now behind by an unknown amount.
         m_shadow.boottime_complete = false;
-        if (m_shadow.quality.state != sync_state::uninitialised)
+        if (m_quality_shadow.state != sync_state::uninitialised)
         {
-            m_shadow.quality.state = sync_state::unsynchronised;
+            m_quality_shadow.state = sync_state::unsynchronised;
         }
-        m_shadow.quality.max_error = nanoseconds::max();
-        m_shadow.quality.est_error = nanoseconds::max();
+        m_quality_shadow.max_error = nanoseconds::max();
+        m_quality_shadow.est_error = nanoseconds::max();
     }
     m_shadow.offs_boot += slept_ns;
     // The realtime offset is relative to monotonic, which excluded the suspend.
@@ -487,6 +502,7 @@ errc timekeeper::resume(const nanoseconds* slept) noexcept
     m_shadow.cycle_last = now;
     m_shadow.suspended = false;
     end_write();
+    publish_quality();
     return errc::ok;
 }
 

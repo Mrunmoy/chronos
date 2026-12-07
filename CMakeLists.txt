@@ -20,7 +20,8 @@ option(CHRONOS_ENABLE_TSAN "ThreadSanitizer" OFF)
 option(CHRONOS_ENABLE_COVERAGE "gcov instrumentation" OFF)
 option(CHRONOS_WERROR "Treat warnings as errors" ON)
 
-if(CMAKE_CROSSCOMPILING)
+# Cross builds run tests only when an emulator is configured (e.g. qemu-aarch64).
+if(CMAKE_CROSSCOMPILING AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
     set(CHRONOS_BUILD_TESTS OFF)
 endif()
 

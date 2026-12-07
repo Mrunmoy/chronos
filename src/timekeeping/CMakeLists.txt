@@ -7,3 +7,7 @@ chronos_add_module(timekeeping
 if(CHRONOS_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
+if(CHRONOS_BUILD_BENCHMARKS AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(chronos_bench_timekeeper bench/bench_timekeeper.cpp)
+    target_link_libraries(chronos_bench_timekeeper PRIVATE chronos::timekeeping)
+endif()

@@ -159,12 +159,13 @@ private:
         int64_t offs_real;
         int64_t offs_boot;
         int64_t freq_scaled_ppb;
-        clock_quality quality;
+        int64_t tai_offset_ns;
         uint32_t shift;
         uint32_t realtime_generation;
         bool realtime_set;
         bool boottime_complete;
         bool suspended;
+        bool tai_valid;
     };
 
     struct reading
@@ -173,7 +174,8 @@ private:
         int64_t raw;
         int64_t offs_real;
         int64_t offs_boot;
-        clock_quality quality;
+        int64_t tai_offset_ns;
+        bool tai_valid;
     };
 
     [[nodiscard]] static int64_t project(int64_t base, uint64_t frac, uint64_t delta,
@@ -187,14 +189,19 @@ private:
     [[nodiscard]] uint64_t begin_write() noexcept;
     void end_write() noexcept;
     void publish() noexcept;
+    void publish_quality() noexcept;
 
     const clocksource::clocksource& m_source;
     core::lock_interface& m_lock;
     timekeeper_config m_config;
     uint64_t m_suspend_cycle{0};
     state m_shadow{};
+    clock_quality m_quality_shadow{};
     timekeeper_stats m_stats{};
+    // Hot read state and the cold quality record are published separately so clock reads copy
+    // only what they need.
     core::seqlock<state> m_published;
+    core::seqlock<clock_quality> m_quality;
 };
 
 } // namespace chronos::timekeeping
