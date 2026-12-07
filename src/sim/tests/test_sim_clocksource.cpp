@@ -105,8 +105,34 @@ TEST(sim_clocksource, read_jitter_is_bounded_and_seeded)
         lo = std::min(lo, v);
         hi = std::max(hi, v);
     }
-    EXPECT_EQ(lo, 1'000'100U);
+    EXPECT_GE(lo, 1'000'100U);
     EXPECT_EQ(hi, 1'000'150U);
+}
+
+// Jitter delays a sample but never reorders samples: reads at one instant are non-decreasing,
+// so a consumer never sees a backwards step that it would read as a near-full counter wrap.
+TEST(sim_clocksource, jittered_reads_never_go_backwards)
+{
+    engine eng;
+    oscillator osc{osc_at(1'000'000'000)};
+    sim_clocksource_config cfg;
+    cfg.width_bits = 32;
+    cfg.read_latency = 10ns;
+    cfg.read_jitter = 500ns;
+    cfg.seed = 11;
+    sim_clocksource cs{eng, osc, cfg};
+    uint64_t prev = cs.read();
+    for (int step = 0; step < 2000; ++step)
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            const uint64_t v = cs.read();
+            ASSERT_GE(v, prev) << "step " << step;
+            ASSERT_LE(v - prev, 1000U);
+            prev = v;
+        }
+        eng.run_for(100ns);
+    }
 }
 
 TEST(sim_clocksource, software_extender_tracks_many_wraps)

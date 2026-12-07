@@ -65,7 +65,15 @@ uint64_t sim_clocksource::read() const noexcept
         delay += nanoseconds{static_cast<int64_t>(
             m_rng.below(static_cast<uint64_t>(m_config.read_jitter.count()) + 1U))};
     }
-    const uint64_t value = masked_at(m_engine.now() + delay);
+    // Accesses complete in order: a jittered sample never precedes the previous one, so
+    // back-to-back reads at the same instant cannot run the counter backwards.
+    true_time at = m_engine.now() + delay;
+    if (at < m_last_sample)
+    {
+        at = m_last_sample;
+    }
+    m_last_sample = at;
+    const uint64_t value = masked_at(at);
     const uint64_t reg = m_config.direction == ::chronos::clocksource::count_direction::down
                              ? m_info.mask() - value
                              : value;

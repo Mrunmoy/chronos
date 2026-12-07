@@ -10,7 +10,8 @@
 /// as mask - value and normalised back by read(), as a driver would.
 ///
 /// read() models access cost: the counter is sampled read_latency (+ uniform jitter) after the
-/// engine's current instant, without advancing virtual time.
+/// engine's current instant, without advancing virtual time. Samples never go backwards: a
+/// jittered read is clamped to the previous read's sample instant.
 ///
 /// Single-threaded like the engine; read() is not safe for concurrent use.
 
@@ -102,6 +103,7 @@ private:
     ::chronos::clocksource::clocksource_info m_info{};
     mutable rng m_rng;
     mutable uint64_t m_reads{0};
+    mutable true_time m_last_sample{};
 };
 
 /// @brief Simulated narrow counter with an overflow interrupt, for
