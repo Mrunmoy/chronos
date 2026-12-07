@@ -85,9 +85,8 @@ TEST(overflow_extender, randomised_sequence_with_delayed_isr)
         hw.count += rng() % 0x3000U;
         const uint64_t actual_periods = hw.count >> 16U;
         // ISR is delayed by a random amount but always runs within half a period of the wrap
-        // (the documented precondition): it is forced before the low value reaches 0x7FFF.
-        const bool isr_runs = (rng() % 3U) == 0U ||
-                              (hw.count & 0xFFFFU) >= 0x7FFFU;
+        // (the documented precondition): forced before the low value reaches 2^(w-1) = 0x8000.
+        const bool isr_runs = (rng() % 3U) == 0U || (hw.count & 0xFFFFU) >= 0x8000U;
         hw.pending = actual_periods > serviced_periods;
         if (hw.pending && isr_runs)
         {
@@ -110,8 +109,20 @@ TEST(overflow_extender, isr_delayed_past_half_period_reads_one_period_behind)
     hw.count = 0x1'7FFE;
     hw.pending = true;
     EXPECT_EQ(ext.read(), 0x1'7FFEU); // still within half a period: resolved correctly
+    hw.count = 0x1'7FFF;
+    hw.pending = true;
+    EXPECT_EQ(ext.read(), 0x1'7FFFU); // last lower-half tick still after the wrap
     hw.count = 0x1'8000;
-    EXPECT_EQ(ext.read(), 0x8000U); // past half a period: one period behind
+    EXPECT_EQ(ext.read(), 0x8000U); // at half-period point: one period behind
+}
+
+TEST(overflow_extender, width_one_pending_wrap_at_low_zero_is_applied)
+{
+    fake_hw hw;
+    overflow_extender ext(hw, 1);
+    hw.count = 0; // after wrap of a 1-bit counter
+    hw.pending = true;
+    EXPECT_EQ(ext.read(), 2U); // periods=1, low=0
 }
 
 } // namespace

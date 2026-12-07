@@ -3,7 +3,9 @@
 
 #include "chronos/ntp/nts.hpp"
 
+#include <array>
 #include <cstring>
+#include <span>
 
 namespace chronos::ntp
 {
@@ -56,9 +58,15 @@ errc nts_client::append_request(std::span<uint8_t> buffer, size_t& length,
         return taken.error();
     }
     const size_t cookie_len = taken.value();
-    const size_t cookie_total = pad4(4U + cookie_len) < k_min_extension_size
-                                    ? k_min_extension_size
-                                    : pad4(4U + cookie_len);
+    const size_t cookie_total =
+        pad4(4U + cookie_len) < k_min_extension_size ? k_min_extension_size : pad4(4U + cookie_len);
+    // NTP extension Length is 16-bit and must be <= 65532 (RFC 7822); truncating would advertise
+    // the wrong size and desynchronise the parser from the bytes actually written.
+    if (cookie_total > 65532U)
+    {
+        length = start;
+        return errc::invalid_argument;
+    }
     if (cookie_field + cookie_total > buffer.size())
     {
         length = start;
@@ -239,13 +247,20 @@ errc nts_client::verify_response(const packet_view& packet, std::span<uint8_t> s
     }
 
     // Authenticated: harvest cookies from the encrypted fields (RFC 8915 §5.6 relaxed lengths).
+    // Two-pass so a trailing malformed field cannot leave the cookie store mutated while
+    // pending stays true (caller would retry with a half-updated jar).
+    std::array<std::span<const uint8_t>, k_nts_cookie_target> harvested{};
+    size_t harvested_n = 0;
     extension_reader inner(plaintext, 0, true);
     while ((e = inner.next(f)) == errc::ok)
     {
         if (f.type == field_type::nts_cookie && !f.body.empty())
         {
-            // A full store only loses a spare cookie; count it for diagnostics.
-            if (!ok(m_binding.cookies->put(f.body)))
+            if (harvested_n < harvested.size())
+            {
+                harvested[harvested_n++] = f.body;
+            }
+            else
             {
                 ++m_cookies_dropped;
             }
@@ -254,6 +269,14 @@ errc nts_client::verify_response(const packet_view& packet, std::span<uint8_t> s
     if (e == errc::malformed)
     {
         return errc::malformed;
+    }
+    for (size_t i = 0; i < harvested_n; ++i)
+    {
+        // A full store only loses a spare cookie; count it for diagnostics.
+        if (!ok(m_binding.cookies->put(harvested[i])))
+        {
+            ++m_cookies_dropped;
+        }
     }
     m_pending = false;
     m_nak = false;

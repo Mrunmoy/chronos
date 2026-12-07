@@ -68,6 +68,12 @@ public:
     /// @brief RFC 8915 §5.7: a KoD is acted on only if it echoes the outstanding unique id.
     [[nodiscard]] bool kod_matches(const packet_view& packet) const noexcept;
 
+    /// @brief True after a successful append_request until verify_response / clear_pending.
+    [[nodiscard]] bool request_pending() const noexcept
+    {
+        return m_pending;
+    }
+
     /// @brief Forget the outstanding request (after a response or a new poll).
     void clear_pending() noexcept
     {

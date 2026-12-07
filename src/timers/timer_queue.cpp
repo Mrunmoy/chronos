@@ -209,6 +209,11 @@ errc basic_timer_queue<Index>::arm_at(timer_handle h, monotonic_time deadline,
     {
         return errc::invalid_argument;
     }
+    // k_no_deadline (INT64_MAX) is the empty-queue sentinel for peek/tickless program().
+    if (deadline.time_since_epoch().count() == k_no_deadline)
+    {
+        return errc::invalid_argument;
+    }
     core::scoped_lock guard(m_lock);
     uint32_t id = 0;
     const errc e = lookup(h, id);
@@ -231,6 +236,10 @@ errc basic_timer_queue<Index>::arm_after(timer_handle h, monotonic_time now, nan
     if (__builtin_add_overflow(now.time_since_epoch().count(), delay.count(), &expires))
     {
         return errc::overflow;
+    }
+    if (expires == k_no_deadline)
+    {
+        return errc::invalid_argument;
     }
     core::scoped_lock guard(m_lock);
     uint32_t id = 0;
@@ -262,6 +271,10 @@ errc basic_timer_queue<Index>::arm_at_realtime(timer_handle h, realtime_time dea
     if (__builtin_sub_overflow(rt, m_offs_real_ns, &expires))
     {
         return errc::overflow;
+    }
+    if (expires == k_no_deadline)
+    {
+        return errc::invalid_argument;
     }
     return arm_locked(id, expires, period.count(), true, rt);
 }

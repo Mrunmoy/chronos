@@ -123,7 +123,10 @@ public:
 
         // A pending overflow with a small low value means the wrap happened before our read
         // but its ISR has not run yet. A large low value means the read preceded the wrap.
-        if (pending && low < (m_mask >> 1U))
+        // Half-period point is 2^(width-1): low in [0, 2^(width-1) - 1] still counts as after
+        // the wrap (inclusive of mask>>1 == 2^(width-1)-1). Using strict < (mask>>1) skipped
+        // the last lower-half tick and never resolved width=1 (mask>>1 == 0).
+        if (pending && low <= (m_mask >> 1U))
         {
             ++periods;
         }

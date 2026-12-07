@@ -36,7 +36,8 @@ enum class clocksource_flags : uint32_t
     stable = 1U << 4U,               ///< Crystal/TCXO-derived; suitable for timekeeping.
 };
 
-[[nodiscard]] constexpr clocksource_flags operator|(clocksource_flags a, clocksource_flags b) noexcept
+[[nodiscard]] constexpr clocksource_flags operator|(clocksource_flags a,
+                                                    clocksource_flags b) noexcept
 {
     return static_cast<clocksource_flags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b));
 }
@@ -49,11 +50,11 @@ enum class clocksource_flags : uint32_t
 /// @brief Static description of a counter.
 struct clocksource_info
 {
-    uint64_t frequency_hz{0};        ///< Nominal counting rate.
-    uint32_t width_bits{64};         ///< Significant bits returned by read() (1..64).
+    uint64_t frequency_hz{0}; ///< Nominal counting rate.
+    uint32_t width_bits{64};  ///< Significant bits returned by read() (1..64).
     count_direction direction{count_direction::up};
     clocksource_flags flags{clocksource_flags::none};
-    nanoseconds read_latency{0};     ///< Typical cost of one read() (informational).
+    nanoseconds read_latency{0};           ///< Typical cost of one read() (informational).
     uint32_t frequency_tolerance_ppm{100}; ///< Worst-case oscillator tolerance.
 
     /// @brief Counter mask for wrap-safe deltas.
@@ -65,8 +66,8 @@ struct clocksource_info
     /// @brief Resolution of one tick, rounded up.
     [[nodiscard]] constexpr nanoseconds resolution() const noexcept
     {
-        return nanoseconds{static_cast<int64_t>(
-            core::ticks_to_ns(1U, frequency_hz, rounding::up).value_or(0U))};
+        return nanoseconds{
+            static_cast<int64_t>(core::ticks_to_ns(1U, frequency_hz, rounding::up).value_or(0U))};
     }
 
     /// @brief Longest interval over which two readings unambiguously determine elapsed ticks.
@@ -80,8 +81,23 @@ struct clocksource_info
         {
             return nanoseconds::max();
         }
-        const uint64_t fast_hz =
-            frequency_hz + (frequency_hz / 1'000'000U) * frequency_tolerance_ppm + 1U;
+        // fast_hz = hz + floor(hz * ppm / 1e6) + 1. Multiply before dividing so sub-MHz
+        // oscillators (e.g. 32768 Hz RTC) still apply the declared ppm; the older
+        // (hz/1e6)*ppm form dropped the whole term whenever hz < 1e6.
+        uint64_t ppm_term = 0;
+        if (frequency_tolerance_ppm != 0U)
+        {
+            if (frequency_hz > UINT64_MAX / frequency_tolerance_ppm)
+            {
+                ppm_term = (frequency_hz / 1'000'000U) * frequency_tolerance_ppm +
+                           ((frequency_hz % 1'000'000U) * frequency_tolerance_ppm) / 1'000'000U;
+            }
+            else
+            {
+                ppm_term = (frequency_hz * frequency_tolerance_ppm) / 1'000'000U;
+            }
+        }
+        const uint64_t fast_hz = frequency_hz + ppm_term + 1U;
         const auto ns = core::ticks_to_ns(mask(), fast_hz, rounding::down);
         if (!ns || ns.value() > static_cast<uint64_t>(INT64_MAX))
         {

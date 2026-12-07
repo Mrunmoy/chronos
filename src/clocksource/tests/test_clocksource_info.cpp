@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "chronos/clocksource/clocksource.hpp"
+#include "chronos/core/arithmetic.hpp"
 
 #include <gtest/gtest.h>
 
@@ -38,6 +39,28 @@ TEST(clocksource_info, max_observation_interval_accounts_for_fast_oscillator)
     EXPECT_GT(i.max_observation_interval(), std::chrono::milliseconds{99});
     i.width_bits = 64;
     EXPECT_EQ(i.max_observation_interval(), nanoseconds::max());
+}
+
+TEST(clocksource_info, max_observation_interval_applies_ppm_below_one_mhz)
+{
+    // 32768 Hz RTC with 100 ppm: (hz/1e6)*ppm used to drop the whole tolerance term.
+    clocksource_info i;
+    i.frequency_hz = 32'768;
+    i.width_bits = 16;
+    i.frequency_tolerance_ppm = 100;
+    const nanoseconds published = i.max_observation_interval();
+
+    const uint64_t true_fast =
+        i.frequency_hz + (i.frequency_hz * i.frequency_tolerance_ppm) / 1'000'000U + 1U;
+    const auto safe = ::chronos::core::ticks_to_ns(i.mask(), true_fast, rounding::down);
+    ASSERT_TRUE(safe);
+    EXPECT_EQ(published.count(), static_cast<int64_t>(safe.value()));
+
+    // Optimistic (old) bound used only +1 Hz; it exceeds one period at true +100 ppm.
+    const uint64_t old_fast = i.frequency_hz + 1U;
+    const auto old_ns = ::chronos::core::ticks_to_ns(i.mask(), old_fast, rounding::down);
+    ASSERT_TRUE(old_ns);
+    EXPECT_LT(published.count(), static_cast<int64_t>(old_ns.value()));
 }
 
 } // namespace

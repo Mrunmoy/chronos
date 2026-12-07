@@ -128,8 +128,7 @@ void timerfd_clockevent::invoke_handler(ticks now) noexcept
 {
     m_callback_thread.store(std::this_thread::get_id(), std::memory_order_relaxed);
     m_in_callback.store(true, std::memory_order_release);
-    clockevent::clockevent_handler* const handler =
-        m_handler.load(std::memory_order_acquire);
+    clockevent::clockevent_handler* const handler = m_handler.load(std::memory_order_acquire);
     if (handler != nullptr)
     {
         handler->on_clockevent(now);
@@ -196,11 +195,11 @@ bool timerfd_clockevent::dispatch() noexcept
         ++m_stats.early_rearms;
         if (arm(now) != errc::ok)
         {
-            // Cannot re-arm: deliver now rather than lose the expiry (late is permitted).
+            // Cannot re-arm before the deadline: do not invoke the handler early (CHR-CE-005 /
+            // never-early). Drop the arm; the integrator must program() again.
             m_armed = false;
-            ++m_stats.fires;
-            invoke_handler(ticks{now});
-            return true;
+            ++m_stats.spurious;
+            return false;
         }
         return false;
     }

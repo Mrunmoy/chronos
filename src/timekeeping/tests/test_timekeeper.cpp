@@ -367,6 +367,28 @@ TEST(timekeeper, resume_without_sleep_information_marks_boottime_incomplete)
     EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 30s);
 }
 
+TEST(timekeeper, resume_with_sleep_bumps_realtime_generation_and_rejects_overflow)
+{
+    fixture_parts p(1'000'000, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    ASSERT_EQ(p.tk.set_realtime(realtime_time{1000s}), errc::ok);
+    const uint32_t gen = p.tk.realtime_generation();
+    ASSERT_EQ(p.tk.suspend(), errc::ok);
+    const nanoseconds slept = 5s;
+    ASSERT_EQ(p.tk.resume(&slept), errc::ok);
+    EXPECT_EQ(p.tk.realtime_generation(), gen + 1U);
+    EXPECT_EQ(p.tk.realtime_now().time_since_epoch(), 1005s);
+    EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 5s);
+
+    ASSERT_EQ(p.tk.suspend(), errc::ok);
+    const nanoseconds huge = nanoseconds::max();
+    EXPECT_EQ(p.tk.resume(&huge), errc::overflow);
+    EXPECT_EQ(p.tk.resume(&huge), errc::overflow); // still suspended
+    const nanoseconds small = 1s;
+    ASSERT_EQ(p.tk.resume(&small), errc::ok);
+    EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 6s);
+}
+
 TEST(timekeeper, ticks_for_never_fires_early_and_is_tight)
 {
     timekeeper_config cfg;

@@ -82,7 +82,8 @@ result<timekeeper::scale_params> timekeeper::scale_for(uint64_t hz) const noexce
         return sc.error();
     }
     // A counter running fast within its tolerance legitimately counts more ticks per interval.
-    const uint64_t margin = (interval_ticks.value() / 1'000'000U + 1U) * info.frequency_tolerance_ppm;
+    const uint64_t margin =
+        (interval_ticks.value() / 1'000'000U + 1U) * info.frequency_tolerance_ppm;
     return scale_params{sc.value().mult, sc.value().max_input, interval_ticks.value() + margin,
                         sc.value().shift};
 }
@@ -192,16 +193,16 @@ result<nanoseconds> timekeeper::select(const reading& r, clock_id id) noexcept
 {
     switch (id)
     {
-    case clock_id::raw_monotonic: return nanoseconds{r.raw};
-    case clock_id::monotonic: return nanoseconds{r.mono};
-    case clock_id::boottime: return nanoseconds{r.mono + r.offs_boot};
-    case clock_id::realtime: return nanoseconds{r.mono + r.offs_real};
-    case clock_id::tai:
-        if (!r.tai_valid)
-        {
-            return errc::unsynchronised;
-        }
-        return nanoseconds{r.mono + r.offs_real + r.tai_offset_ns};
+        case clock_id::raw_monotonic: return nanoseconds{r.raw};
+        case clock_id::monotonic: return nanoseconds{r.mono};
+        case clock_id::boottime: return nanoseconds{r.mono + r.offs_boot};
+        case clock_id::realtime: return nanoseconds{r.mono + r.offs_real};
+        case clock_id::tai:
+            if (!r.tai_valid)
+            {
+                return errc::unsynchronised;
+            }
+            return nanoseconds{r.mono + r.offs_real + r.tai_offset_ns};
     }
     return errc::invalid_argument;
 }
@@ -374,7 +375,8 @@ void timekeeper::update() noexcept
 
 errc timekeeper::set_frequency(frequency_offset offset) noexcept
 {
-    const int64_t limit = int64_t{m_config.max_frequency_adjust_ppm} * 1000 * frequency_offset::k_scale;
+    const int64_t limit =
+        int64_t{m_config.max_frequency_adjust_ppm} * 1000 * frequency_offset::k_scale;
     if (offset.scaled_ppb > limit || offset.scaled_ppb < -limit)
     {
         return errc::out_of_range;
@@ -413,9 +415,8 @@ errc timekeeper::set_source_frequency(uint64_t new_hz) noexcept
     // Fractions are nanoseconds scaled by 2^shift; carry them into the new fixed-point scale.
     const uint32_t old_shift = m_shadow.shift;
     const uint32_t new_shift = sc.value().shift;
-    const auto rescale = [&](uint64_t frac) noexcept {
-        return core::shr(core::shl(core::u128{0, frac}, new_shift), old_shift).lo;
-    };
+    const auto rescale = [&](uint64_t frac) noexcept
+    { return core::shr(core::shl(core::u128{0, frac}, new_shift), old_shift).lo; };
     m_shadow.mono_frac = rescale(m_shadow.mono_frac);
     m_shadow.raw_frac = rescale(m_shadow.raw_frac);
     m_shadow.shift = new_shift;
@@ -454,15 +455,39 @@ errc timekeeper::step_realtime(nanoseconds delta) noexcept
 
 errc timekeeper::set_realtime(realtime_time t) noexcept
 {
-    nanoseconds delta{};
+    // Sample and step under one lock so a concurrent set/step cannot change offs_real
+    // between the delta computation and the apply (lost absolute sets).
+    core::scoped_lock guard(m_lock);
+    const reading r = reading_from(m_shadow, m_source.read() & m_shadow.mask);
+    int64_t current = 0;
+    if (core::add_overflows(r.mono, r.offs_real, current))
     {
-        core::scoped_lock guard(m_lock);
-        const reading r = reading_from(m_shadow, m_source.read() & m_shadow.mask);
-        delta = t.time_since_epoch() - nanoseconds{r.mono + r.offs_real};
+        return errc::overflow;
     }
-    // Lock released: step_realtime re-acquires. A concurrent writer between the two sections
-    // changes only rate/quality, which shifts the result by at most the read latency.
-    return step_realtime(delta);
+    int64_t delta_count = 0;
+    if (core::sub_overflows(t.time_since_epoch().count(), current, delta_count))
+    {
+        return errc::overflow;
+    }
+    const nanoseconds delta{delta_count};
+    const step_policy& p = m_config.realtime_steps;
+    const bool too_large = (delta > p.max_step) || (delta < -p.max_step);
+    if (m_shadow.realtime_set && ((delta < nanoseconds::zero() && !p.allow_backward) || too_large))
+    {
+        ++m_stats.rejected_steps;
+        return errc::rejected;
+    }
+    int64_t offs = 0;
+    if (core::add_overflows(m_shadow.offs_real, delta_count, offs))
+    {
+        return errc::overflow;
+    }
+    m_shadow.offs_real = offs;
+    m_shadow.realtime_set = true;
+    ++m_shadow.realtime_generation;
+    ++m_stats.realtime_steps;
+    publish();
+    return errc::ok;
 }
 
 errc timekeeper::set_tai_offset(int16_t tai_minus_utc_s) noexcept
@@ -495,7 +520,8 @@ void timekeeper::set_quality(const clock_quality& q) noexcept
     {
         // Quality updates that carry no TAI information keep the known offset.
         m_quality_shadow.tai_offset_valid = true;
-        m_quality_shadow.tai_offset_s = static_cast<int16_t>(m_shadow.tai_offset_ns / 1'000'000'000);
+        m_quality_shadow.tai_offset_s =
+            static_cast<int16_t>(m_shadow.tai_offset_ns / 1'000'000'000);
     }
     publish_quality();
 }
@@ -553,9 +579,25 @@ errc timekeeper::resume(const nanoseconds* slept) noexcept
         m_quality_shadow.max_error = nanoseconds::max();
         m_quality_shadow.est_error = nanoseconds::max();
     }
-    m_shadow.offs_boot += slept_ns;
+    int64_t new_boot = 0;
+    int64_t new_real = 0;
+    if (core::add_overflows(m_shadow.offs_boot, slept_ns, new_boot) ||
+        core::add_overflows(m_shadow.offs_real, slept_ns, new_real))
+    {
+        // Close the seqlock write section without committing offset changes; stay suspended
+        // so the integrator can retry with a smaller measured sleep.
+        end_write();
+        return errc::overflow;
+    }
+    m_shadow.offs_boot = new_boot;
     // The realtime offset is relative to monotonic, which excluded the suspend.
-    m_shadow.offs_real += slept_ns;
+    if (new_real != m_shadow.offs_real)
+    {
+        m_shadow.offs_real = new_real;
+        // Tickless / sync_realtime keys off this generation; a silent offs_real change
+        // would leave realtime-absolute timers on the pre-suspend grid.
+        ++m_shadow.realtime_generation;
+    }
     m_shadow.cycle_last = now;
     m_shadow.suspended = false;
     end_write();

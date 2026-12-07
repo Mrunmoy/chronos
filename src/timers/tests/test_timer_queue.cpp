@@ -225,7 +225,9 @@ TYPED_TEST(timer_queue_test, extreme_deadlines_order_correctly)
     const timer_handle a = this->make();
     const timer_handle b = this->make();
     const timer_handle c = this->make();
-    ASSERT_EQ(this->q.arm_at(a, at(INT64_MAX)), errc::ok);
+    // INT64_MAX is the empty-queue / tickless cancel sentinel — not a legal deadline.
+    EXPECT_EQ(this->q.arm_at(a, at(INT64_MAX)), errc::invalid_argument);
+    ASSERT_EQ(this->q.arm_at(a, at(INT64_MAX - 1)), errc::ok);
     ASSERT_EQ(this->q.arm_at(b, at(INT64_MIN)), errc::ok);
     ASSERT_EQ(this->q.arm_at(c, at(0)), errc::ok);
     const auto ev = this->drain(INT64_MAX);
@@ -233,6 +235,15 @@ TYPED_TEST(timer_queue_test, extreme_deadlines_order_correctly)
     EXPECT_EQ(ev[0].handle, b);
     EXPECT_EQ(ev[1].handle, c);
     EXPECT_EQ(ev[2].handle, a);
+}
+
+TYPED_TEST(timer_queue_test, sentinel_deadline_is_rejected_so_tickless_cannot_cancel_an_armed_timer)
+{
+    const timer_handle h = this->make();
+    EXPECT_EQ(this->q.arm_at(h, at(basic_timer_queue<TypeParam>::k_no_deadline)),
+              errc::invalid_argument);
+    ASSERT_EQ(this->q.arm_at(h, at(100)), errc::ok);
+    EXPECT_EQ(this->q.peek_next_deadline(), at(100));
 }
 
 // ── periodic policies ───────────────────────────────────────────
