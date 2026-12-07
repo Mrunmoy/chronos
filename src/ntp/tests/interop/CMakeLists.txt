@@ -8,15 +8,12 @@ if(NOT CHRONOS_INTEROP_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     return()
 endif()
 
-# Own target (not chronos_add_test) so the daemon tests run serially and only under "interop".
-add_executable(chronos_ntp_interop_tests test_interop.cpp)
-target_link_libraries(chronos_ntp_interop_tests PRIVATE chronos::ntp GTest::gtest GTest::gtest_main)
-target_compile_features(chronos_ntp_interop_tests PRIVATE cxx_std_20)
-chronos_apply_warnings(chronos_ntp_interop_tests)
-chronos_apply_sanitizers(chronos_ntp_interop_tests)
-include(GoogleTest)
-gtest_discover_tests(chronos_ntp_interop_tests DISCOVERY_TIMEOUT 120 DISCOVERY_MODE PRE_TEST
-    PROPERTIES LABELS interop RUN_SERIAL TRUE TIMEOUT 120)
+# Not in the unit set: the daemon tests run serially and only under "interop".
+chronos_add_test(chronos_ntp_interop_tests
+    SOURCES test_interop.cpp
+    DEPS chronos::ntp
+    LABELS interop NO_UNIT_LABEL
+    PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
 
 # ntpd as a client needs two non-loopback local addresses (it uses port 123 at both ends and
 # rejects 127/8 servers); they are added only inside a private network namespace, so the host's

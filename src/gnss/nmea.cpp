@@ -3,7 +3,7 @@
 
 #include "chronos/gnss/nmea.hpp"
 
-#include "chronos/gnss/detail/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 
 namespace chronos::gnss::nmea
 {
@@ -259,7 +259,7 @@ struct field_list
         uint32_t m = 0;
         uint32_t y = 0;
         if (!parse_uint(l.f[2], 2, 2, d) || !parse_uint(l.f[3], 2, 2, m) ||
-            !parse_uint(l.f[4], 4, 4, y) || !detail::is_valid_date(y, m, d))
+            !parse_uint(l.f[4], 4, 4, y) || !core::detail::is_valid_date(y, m, d))
         {
             return errc::malformed;
         }

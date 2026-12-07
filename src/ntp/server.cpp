@@ -5,6 +5,7 @@
 
 #include "chronos/core/arithmetic.hpp"
 #include "chronos/ntp/on_wire.hpp"
+#include "chronos/sync/observation.hpp"
 
 namespace chronos::ntp
 {
@@ -29,7 +30,7 @@ bool server_engine::synchronised(const clock_quality& q) const noexcept
 {
     const bool state_ok = q.state == sync_state::synchronised ||
                           q.state == sync_state::degraded || q.state == sync_state::holdover;
-    return state_ok && q.leap != leap_indicator::unknown && q.max_error != nanoseconds::max() &&
+    return state_ok && q.leap != leap_indicator::unknown && q.max_error != sync::k_unknown_error &&
            m_info.stratum >= 1U && m_info.stratum < k_max_stratum;
 }
 

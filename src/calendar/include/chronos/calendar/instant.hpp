@@ -23,6 +23,7 @@
 #pragma once
 
 #include "chronos/calendar/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 #include "chronos/core/error.hpp"
 #include "chronos/core/time.hpp"
 
@@ -80,17 +81,8 @@ namespace detail
                    : (a < std::numeric_limits<int64_t>::min() - b);
 }
 
-[[nodiscard]] constexpr int64_t floor_div(int64_t a, int64_t b) noexcept
-{
-    const int64_t q = a / b;
-    return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
-}
-
-[[nodiscard]] constexpr int64_t floor_mod(int64_t a, int64_t b) noexcept
-{
-    const int64_t r = a % b; // no multiplication: safe for INT64_MIN
-    return (r != 0 && ((r < 0) != (b < 0))) ? r + b : r;
-}
+using core::detail::floor_div;
+using core::detail::floor_mod;
 } // namespace detail
 
 /// @brief Shift @p t by @p delta_s whole seconds into scale @p To (overflow-checked).

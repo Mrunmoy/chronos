@@ -15,8 +15,9 @@
 ///   tai = realtime + tai_offset.
 ///
 /// Concurrency: readers are lock-free and may run on any core or thread. All mutating calls are
-/// serialised with the injected writer lock. Readers that can preempt a writer on the same core
-/// (ISRs) must use the try_* readers. See core::seqlock.
+/// serialised with the injected writer lock (init() included), so with a blocking lock (RTOS
+/// mutex) all mutating calls must run in thread context. Readers that can preempt a writer on
+/// the same core (ISRs) must use the try_* readers. See core::seqlock.
 
 #pragma once
 
@@ -84,6 +85,12 @@ public:
     timekeeper& operator=(const timekeeper&) = delete;
 
     /// @brief Validate configuration, compute scale factors and start all clocks at zero.
+    ///
+    /// Takes the writer lock (like every mutating call), so it must run in a context where that
+    /// lock may be acquired: with an RTOS mutex or other blocking lock, call it from thread
+    /// (task) context, never from an ISR or before the scheduler allows blocking calls. With an
+    /// interrupt-masking critical section it may run anywhere. Readers must not be used before
+    /// init() has returned errc::ok.
     /// @return errc::invalid_argument for an unusable clocksource/config combination.
     [[nodiscard]] errc init() noexcept;
 

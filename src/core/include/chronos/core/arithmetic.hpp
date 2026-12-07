@@ -67,6 +67,34 @@ inline constexpr uint64_t k_ns_per_s = 1'000'000'000U;
     return nanoseconds{r};
 }
 
+/// @brief Saturating subtract: clamps to the int64 range instead of wrapping.
+[[nodiscard]] constexpr nanoseconds saturating_sub(nanoseconds a, nanoseconds b) noexcept
+{
+    int64_t r = 0;
+    if (sub_overflows(a.count(), b.count(), r))
+    {
+        return (b.count() < 0) ? nanoseconds::max() : nanoseconds::min();
+    }
+    return nanoseconds{r};
+}
+
+/// @brief a - b for time points of one domain, saturated to the nanoseconds range (for
+///        untrusted timestamps that may be arbitrarily far apart).
+template <typename Domain>
+[[nodiscard]] constexpr nanoseconds saturating_diff(time_point<Domain> a,
+                                                    time_point<Domain> b) noexcept
+{
+    return saturating_sub(a.time_since_epoch(), b.time_since_epoch());
+}
+
+/// @brief t + d, saturated to the representable time-point range.
+template <typename Domain>
+[[nodiscard]] constexpr time_point<Domain> saturating_add(time_point<Domain> t,
+                                                          nanoseconds d) noexcept
+{
+    return time_point<Domain>{saturating_add(t.time_since_epoch(), d)};
+}
+
 /// @brief Checked conversion from any std::chrono duration to nanoseconds.
 template <typename Rep, typename Period>
 [[nodiscard]] constexpr result<nanoseconds>

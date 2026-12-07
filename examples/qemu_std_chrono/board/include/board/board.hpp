@@ -4,7 +4,7 @@
 /// @file board.hpp
 /// @brief MPS2 board support shared by the QEMU examples.
 ///
-/// board_init() (called by the reset handler before main) builds the Chronos time base:
+/// chronos_board_init() (called by the kit's reset handler before main) builds the time base:
 /// CMSDK TIMER0 as a 25 MHz free-running clocksource, a timekeeper updated from a 10 Hz
 /// SysTick interrupt, CMSDK TIMER1 as a one-shot clockevent, and a WFI-based wait
 /// environment. It registers them with chronos::compat, so the C library and libstdc++ read

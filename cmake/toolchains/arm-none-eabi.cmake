@@ -2,8 +2,10 @@
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 #
 # ARM bare-metal cross build with the GNU Arm Embedded toolchain (arm-none-eabi-*).
-# Select the core with -DCHRONOS_ARM_CPU=<cortex-m0plus|cortex-m4|cortex-m7|cortex-a9>.
-# Library modules build freestanding-friendly; host unit tests are not built for this target.
+# Select the core with -DCHRONOS_ARM_CPU=<cortex-m0|cortex-m0plus|cortex-m3|cortex-m4|cortex-m7|
+# cortex-a9>. Library modules build freestanding-friendly; host unit tests are not built for this
+# target. Firmware examples (CHRONOS_BUILD_EXAMPLES=ON) take their start-up files, linker script
+# and C-library specs from the board kit in src/adapters/cortex_m/board, not from this file.
 
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
@@ -13,10 +15,10 @@ set(CMAKE_ASM_COMPILER arm-none-eabi-gcc)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 set(CHRONOS_ARM_CPU "cortex-m4" CACHE STRING "Target core")
-set_property(CACHE CHRONOS_ARM_CPU PROPERTY STRINGS cortex-m0plus cortex-m4 cortex-m7 cortex-a9)
+set_property(CACHE CHRONOS_ARM_CPU PROPERTY STRINGS cortex-m0 cortex-m0plus cortex-m3 cortex-m4 cortex-m7 cortex-a9)
 
-if(CHRONOS_ARM_CPU STREQUAL "cortex-m0plus")
-    set(_flags "-mcpu=cortex-m0plus -mthumb -mfloat-abi=soft")
+if(CHRONOS_ARM_CPU MATCHES "^cortex-m(0|0plus|3)$")
+    set(_flags "-mcpu=${CHRONOS_ARM_CPU} -mthumb -mfloat-abi=soft")
 elseif(CHRONOS_ARM_CPU STREQUAL "cortex-m4")
     set(_flags "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard")
 elseif(CHRONOS_ARM_CPU STREQUAL "cortex-m7")

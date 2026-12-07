@@ -21,7 +21,7 @@
 #include "chronos/core/arithmetic.hpp"
 #include "chronos/core/error.hpp"
 #include "chronos/core/time.hpp"
-#include "chronos/gnss/detail/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 
 #include <cstdint>
 
@@ -59,7 +59,7 @@ enum class week_window : uint8_t
 ///        coarse by nature). Instants before the GPS epoch map to week 0.
 [[nodiscard]] constexpr uint32_t gps_week_of(realtime_time t) noexcept
 {
-    const int64_t s = detail::floor_div(t.time_since_epoch().count(), 1'000'000'000);
+    const int64_t s = core::detail::floor_div(t.time_since_epoch().count(), 1'000'000'000);
     if (s <= k_gps_epoch_unix_s)
     {
         return 0U;
@@ -73,11 +73,11 @@ enum class week_window : uint8_t
 [[nodiscard]] constexpr result<uint32_t> gps_week_of_date(int32_t year, uint32_t month,
                                                           uint32_t day) noexcept
 {
-    if (year < 1 || year > 1'000'000 || !detail::is_valid_date(year, month, day))
+    if (year < 1 || year > 1'000'000 || !core::detail::is_valid_date(year, month, day))
     {
         return errc::invalid_argument;
     }
-    const int64_t s = detail::days_from_civil(year, month, day) * detail::k_seconds_per_day;
+    const int64_t s = core::detail::days_from_civil(year, month, day) * core::detail::k_seconds_per_day;
     return gps_week_of(realtime_time{nanoseconds{s * 1'000'000'000}});
 }
 

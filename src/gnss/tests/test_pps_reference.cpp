@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/gnss/detail/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 #include "chronos/gnss/nmea_time.hpp"
 #include "chronos/gnss/pps_reference.hpp"
 
@@ -63,9 +63,9 @@ public:
 
 std::string rmc(int64_t unix_s, char status)
 {
-    const int64_t days = detail::floor_div(unix_s, 86'400);
+    const int64_t days = core::detail::floor_div(unix_s, 86'400);
     const int64_t sod = unix_s - days * 86'400;
-    const detail::civil_date d = detail::civil_from_days(days);
+    const core::detail::ymd d = core::detail::civil_from_days(days);
     char body[96];
     std::snprintf(body, sizeof body, "GNRMC,%02lld%02lld%02lld.00,%c,4404.13401,N,12118.85633,W,0.04,,%02u%02u%02lld,,,%c",
                   static_cast<long long>(sod / 3600), static_cast<long long>(sod / 60 % 60),

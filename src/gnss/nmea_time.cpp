@@ -3,7 +3,7 @@
 
 #include "chronos/gnss/nmea_time.hpp"
 
-#include "chronos/gnss/detail/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 
 namespace chronos::gnss
 {
@@ -62,14 +62,14 @@ result<time_message> nmea_time_source::make(int64_t year, uint32_t month, uint32
                                             message_origin origin,
                                             monotonic_time received) noexcept
 {
-    if (!detail::is_valid_date(year, month, day) ||
+    if (!core::detail::is_valid_date(year, month, day) ||
         (t.second == 60U && (t.hour != 23U || t.minute != 59U)))
     {
         ++m_counters.rejected_labels;
         return errc::rejected;
     }
     const bool leap_label = t.second == 60U;
-    int64_t secs = detail::days_from_civil(year, month, day) * detail::k_seconds_per_day +
+    int64_t secs = core::detail::days_from_civil(year, month, day) * core::detail::k_seconds_per_day +
                    int64_t{t.hour} * 3600 + int64_t{t.minute} * 60 +
                    int64_t{leap_label ? 59 : t.second};
     const int64_t frac = int64_t{t.nanosecond};
@@ -130,7 +130,7 @@ result<time_message> nmea_time_source::on_sentence(const nmea::sentence& s,
             return errc::unavailable;
         }
         const int64_t pivot = m_config.century_pivot_year;
-        const int64_t year = pivot + detail::floor_mod(int64_t{s.rmc.year2} - pivot, 100);
+        const int64_t year = pivot + core::detail::floor_mod(int64_t{s.rmc.year2} - pivot, 100);
         return make(year, s.rmc.month, s.rmc.day, s.rmc.time, gsa_veto(v, received),
                     message_origin::nmea_rmc, received);
     }

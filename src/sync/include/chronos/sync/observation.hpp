@@ -50,6 +50,14 @@ enum class reference_status : uint8_t
     unsynchronised, ///< Reference itself reports no synchronisation (e.g. NTP LI=3, stratum 16).
 };
 
+/// @brief Error bound meaning "unknown / unbounded" for time_observation::uncertainty and
+///        time_observation::root_error.
+///
+/// It is the largest representable value, so it is absorbing under total_error() and any
+/// consumer with a finite error limit rejects the observation. It equals the "unbounded" value
+/// of chronos::clock_quality::max_error, so producers may pass either through unchanged.
+inline constexpr nanoseconds k_unknown_error = nanoseconds::max();
+
 /// @brief One time measurement against a reference.
 struct time_observation
 {
@@ -63,12 +71,20 @@ struct time_observation
     realtime_time reference{};
 
     /// Half-width bound on |reference - true UTC at local| from this measurement alone,
-    /// including path asymmetry bound (e.g. NTP delay/2) and timestamp quantisation.
+    /// including the path asymmetry bound (NTP: round-trip delay / 2; PTP: the configured
+    /// asymmetry bound, by default the mean one-way path delay) and timestamp quantisation.
+    /// This, not @ref delay, is what consumers weigh and bound samples by.
     nanoseconds uncertainty{0};
-    /// Round-trip / path delay measured for this sample (0 when not applicable).
+    /// Network delay measured for this sample, diagnostic only (0 when not applicable).
+    /// Its meaning is protocol-specific and NOT comparable across reference kinds:
+    /// * ntp / sntp: round-trip delay ((T4 - T1) - (T3 - T2), RFC 5905 section 8);
+    /// * ptp: mean one-way path delay (meanPathDelay, E2E or P2P);
+    /// * others: 0.
+    /// Consumers must not derive error bounds from it (that is already in @ref uncertainty);
+    /// discipline_engine only rejects a negative value as malformed.
     nanoseconds delay{0};
     /// Error of the reference relative to its own primary source (NTP root delay/2 +
-    /// root dispersion, PTP grandmaster accuracy, ...).
+    /// root dispersion, PTP grandmaster accuracy, ...); @ref k_unknown_error when unknown.
     nanoseconds root_error{0};
 
     uint8_t stratum{16};               ///< Distance from a primary reference (0..15; 16 unsync).

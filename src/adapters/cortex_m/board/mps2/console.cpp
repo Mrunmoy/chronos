@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
+// UART console and free-running timer (no start-up or exit policy: see semihosting.cpp).
+
 #include "chronos/board/mps2/board.hpp"
 
 #include <array>
@@ -76,18 +78,6 @@ void uart_write_i64(int64_t value) noexcept
     uart_write_u64(static_cast<uint64_t>(value));
 }
 
-void exit(int status) noexcept
-{
-    // Semihosting SYS_EXIT (0x18) with ADP_Stopped_ApplicationExit (0x20026) or
-    // ADP_Stopped_RunTimeErrorUnknown (0x20023); QEMU maps these to exit status 0 / 1.
-    const uint32_t reason = (status == 0) ? 0x20026U : 0x20023U;
-    const uint32_t op = 0x18U;
-    __asm volatile("mov r0, %0\n\tmov r1, %1\n\tbkpt 0xAB" : : "r"(op), "r"(reason) : "r0", "r1", "memory");
-    for (;;)
-    {
-    }
-}
-
 // CMSDK APB timer: CTRL 0x00 (bit 0 enable), VALUE 0x04, RELOAD 0x08.
 void free_running_timer::start() const noexcept
 {
@@ -103,20 +93,3 @@ uint32_t free_running_timer::count() const noexcept
 }
 
 } // namespace chronos::board::mps2
-
-// C entry points used by startup.c.
-extern "C" void chronos_board_init() noexcept
-{
-    chronos::board::mps2::uart_init();
-}
-
-extern "C" void chronos_board_exit(int status) noexcept
-{
-    chronos::board::mps2::exit(status);
-}
-
-extern "C" void chronos_board_fault() noexcept
-{
-    chronos::board::mps2::uart_write("\nCHRONOS-QEMU FAIL: unexpected exception\n");
-    chronos::board::mps2::exit(1);
-}

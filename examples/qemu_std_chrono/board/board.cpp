@@ -4,7 +4,7 @@
 #include "board/board.hpp"
 #include "board/board_c.h"
 
-#include "mps2.hpp"
+#include "chronos/board/mps2/registers.hpp"
 
 #include "chronos/clockevent/clockevent.hpp"
 #include "chronos/clocksource/clocksource.hpp"
@@ -17,19 +17,23 @@
 
 extern "C"
 {
-extern uint32_t __stack_bottom[]; // NOLINT(bugprone-reserved-identifier): linker script symbols
-extern uint32_t __stack_top[];    // NOLINT(bugprone-reserved-identifier)
-void board_init();
-void board_exit(int code);
-void systick_handler();
-void timer0_irq_handler();
-void timer1_irq_handler();
-void fault_handler();
+extern uint32_t __stack_bottom__[]; // NOLINT(bugprone-reserved-identifier): linker symbols
+extern uint32_t __stack_top__[];    // NOLINT(bugprone-reserved-identifier)
+// Board hooks called by the kit's startup.c (or, for picolibc, picolibc_support.cpp); defining
+// them here keeps the kit's semihosting defaults out of these images.
+void chronos_board_init();
+[[noreturn]] void chronos_board_exit(int code);
+[[noreturn]] void chronos_board_fault();
+void SysTick_Handler();
+void TIMER0_IRQHandler();
+void TIMER1_IRQHandler();
 uint32_t board_sbrk_calls();
 }
 
 namespace board
 {
+namespace mps2 = ::chronos::board::mps2;
+
 namespace
 {
 
@@ -244,7 +248,7 @@ timer1_clockevent g_alarm [[gnu::init_priority(101)]](g_counter);
 wfi_wait g_wait [[gnu::init_priority(101)]](g_tk, g_alarm);
 compat::timekeeper_clock g_runtime_clock [[gnu::init_priority(101)]](g_tk);
 
-void panic(const char* what) noexcept
+[[noreturn]] void panic(const char* what) noexcept
 {
     console_write("PANIC: ");
     console_write(what);
@@ -309,13 +313,13 @@ int set_frequency_ppm(int32_t ppm) noexcept
 
 resources measure() noexcept
 {
-    const uint32_t* p = __stack_bottom;
-    while (p < __stack_top && *p == k_stack_paint)
+    const uint32_t* p = __stack_bottom__;
+    while (p < __stack_top__ && *p == k_stack_paint)
     {
         ++p;
     }
-    const auto bottom = reinterpret_cast<uintptr_t>(__stack_bottom);
-    const auto top = reinterpret_cast<uintptr_t>(__stack_top);
+    const auto bottom = reinterpret_cast<uintptr_t>(__stack_bottom__);
+    const auto top = reinterpret_cast<uintptr_t>(__stack_top__);
     const auto mark = reinterpret_cast<uintptr_t>(p);
     resources r{};
     r.stack_size_bytes = static_cast<uint32_t>(top - bottom);
@@ -330,7 +334,7 @@ resources measure() noexcept
 
 // ── reset-time initialisation and interrupt handlers ────────────
 
-extern "C" void board_init()
+extern "C" void chronos_board_init()
 {
     using namespace board;
     mps2::cmsdk_uart& u = mps2::uart0();
@@ -358,29 +362,33 @@ extern "C" void board_init()
     }
 }
 
-extern "C" void board_exit(int code)
+extern "C" void chronos_board_exit(int code)
 {
     board::console_write("board: main returned ");
     board::console_int(code);
     board::console_write("\n");
+    for (;;)
+    {
+        asm volatile("wfi");
+    }
 }
 
-extern "C" void systick_handler()
+extern "C" void SysTick_Handler()
 {
     board::g_tk.update();
 }
 
-extern "C" void timer0_irq_handler()
+extern "C" void TIMER0_IRQHandler()
 {
     board::mps2::timer0().intstatus = 1U;
 }
 
-extern "C" void timer1_irq_handler()
+extern "C" void TIMER1_IRQHandler()
 {
     board::g_alarm.on_irq();
 }
 
-extern "C" void fault_handler()
+extern "C" void chronos_board_fault()
 {
     board::panic("fault");
 }
