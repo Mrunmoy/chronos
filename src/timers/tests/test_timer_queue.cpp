@@ -654,3 +654,40 @@ TEST(wheel_index, long_idle_gaps_and_far_deadlines)
 
 } // namespace
 } // namespace chronos::timers
+
+namespace chronos::timers
+{
+namespace
+{
+
+// Decreasing deadlines below the wheel reference overflow the overdue list and force rebuilds;
+// order must stay exact throughout.
+TEST(wheel_index, decreasing_inserts_rebuild_and_keep_order)
+{
+    core::null_lock lock;
+    static_timer_queue<256, wheel_index> q(lock);
+    std::vector<timer_handle> hs;
+    for (int64_t i = 0; i < 256; ++i)
+    {
+        hs.push_back(q.create({}).value());
+        ASSERT_EQ(q.arm_at(hs.back(), at(1'000'000'000 - i * 997)), errc::ok);
+        ASSERT_EQ(q.next_deadline().value(), at(1'000'000'000 - i * 997));
+    }
+    expiry_event e{};
+    for (int64_t i = 255; i >= 0; --i)
+    {
+        ASSERT_TRUE(q.pop_expired(at(INT64_MAX), e));
+        EXPECT_EQ(e.handle, hs[static_cast<std::size_t>(i)]);
+        // Re-insert some below the advancing reference while draining.
+        if (i % 3 == 0 && i > 10)
+        {
+            ASSERT_EQ(q.arm_at(e.handle, at(5 - i)), errc::ok);
+            ASSERT_TRUE(q.pop_expired(at(INT64_MAX), e));
+            EXPECT_EQ(e.handle, hs[static_cast<std::size_t>(i)]);
+        }
+    }
+    EXPECT_FALSE(q.pop_expired(at(INT64_MAX), e));
+}
+
+} // namespace
+} // namespace chronos::timers

@@ -161,6 +161,10 @@ void wheel_index::link(Slot* s, uint32_t id, uint16_t bucket) noexcept
     {
         m_occupied[bucket / k_buckets] |= uint64_t{1} << (bucket % k_buckets);
     }
+    else
+    {
+        ++m_overdue;
+    }
 }
 
 template <typename Slot>
@@ -179,7 +183,11 @@ void wheel_index::unlink(Slot* s, uint32_t id) noexcept
     {
         s[n.next].idx.prev = n.prev;
     }
-    if (m_heads[n.bucket] == k_none && n.bucket != k_overdue)
+    if (n.bucket == k_overdue)
+    {
+        --m_overdue;
+    }
+    else if (m_heads[n.bucket] == k_none)
     {
         m_occupied[n.bucket / k_buckets] &= ~(uint64_t{1} << (n.bucket % k_buckets));
     }
@@ -229,11 +237,51 @@ inline uint16_t wheel_index::first_bucket() const noexcept
 }
 
 template <typename Slot>
+void wheel_index::rebuild(Slot* s, uint64_t reference) noexcept
+{
+    // Chain every queued timer through idx.next, then re-place them all.
+    uint32_t chain = k_none;
+    for (uint32_t b = 0; b < m_heads.size(); ++b)
+    {
+        uint32_t cur = m_heads[b];
+        while (cur != k_none)
+        {
+            const uint32_t next = s[cur].idx.next;
+            s[cur].idx.next = chain;
+            chain = cur;
+            cur = next;
+        }
+    }
+    m_heads.fill(k_none);
+    m_occupied.fill(0U);
+    m_overdue = 0;
+    m_reference = reference;
+    while (chain != k_none)
+    {
+        const uint32_t next = s[chain].idx.next;
+        place(s, chain);
+        chain = next;
+    }
+}
+
+template <typename Slot>
 void wheel_index::insert(Slot* s, uint32_t id) noexcept
 {
+    const uint64_t g = granule(s[id].expires_ns);
     if (m_size == 0U)
     {
-        m_reference = granule(s[id].expires_ns);
+        m_reference = g;
+    }
+    else if (g < m_reference && m_overdue >= k_overdue_limit)
+    {
+        uint64_t lowest = g;
+        for (uint32_t cur = m_heads[k_overdue]; cur != k_none; cur = s[cur].idx.next)
+        {
+            const uint64_t c = granule(s[cur].expires_ns);
+            lowest = c < lowest ? c : lowest;
+        }
+        const uint64_t gap = m_reference - lowest;
+        rebuild(s, lowest > gap ? lowest - gap : 0U);
     }
     place(s, id);
     ++m_size;
