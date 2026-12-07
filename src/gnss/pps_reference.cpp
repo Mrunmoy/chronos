@@ -4,6 +4,7 @@
 #include "chronos/gnss/pps_reference.hpp"
 
 #include "chronos/core/arithmetic.hpp"
+#include "chronos/gnss/detail/saturate.hpp"
 #include "chronos/gnss/gps_time.hpp"
 
 namespace chronos::gnss
@@ -51,6 +52,7 @@ errc pps_time_reference::config_status() const noexcept
     if (m_engine.config_status() != errc::ok || m_matcher.config_status() != errc::ok ||
         m_engine.config().period != m_matcher.config().period ||
         !budget_valid(m_config.budget) || m_config.message_uncertainty.count() < 0 ||
+        m_config.message_latency.count() < 0 ||
         m_config.silence_timeout.count() <= 0)
     {
         return errc::invalid_argument;
@@ -73,7 +75,7 @@ void pps_time_reference::update_status() noexcept
     {
         return;
     }
-    if (m_now - m_last_activity > m_config.silence_timeout)
+    if (detail::sat_diff(m_now, m_last_activity) > m_config.silence_timeout)
     {
         set_status(sync::reference_status::unreachable);
     }
@@ -85,7 +87,7 @@ void pps_time_reference::update_status() noexcept
     {
         set_status(sync::reference_status::invalid);
     }
-    else if (m_observed && m_now - m_last_observation <= m_config.silence_timeout)
+    else if (m_observed && detail::sat_diff(m_now, m_last_observation) <= m_config.silence_timeout)
     {
         set_status(sync::reference_status::reachable);
     }
@@ -171,7 +173,7 @@ void pps_time_reference::on_message(const time_message& message) noexcept
         o.source = m_config.id;
         o.kind = sync::reference_kind::gnss;
         o.trust = m_config.trust;
-        o.local = message.received - m_config.message_latency;
+        o.local = detail::sat_add(message.received, -m_config.message_latency);
         o.reference = message.utc;
         o.uncertainty = m_config.message_uncertainty;
         o.root_error = m_config.budget.root_error;

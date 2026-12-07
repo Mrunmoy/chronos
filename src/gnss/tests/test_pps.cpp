@@ -323,6 +323,18 @@ TEST(pps, invalid_configuration_rejects_everything)
     EXPECT_EQ(f.engine.state(), pps_state::idle);
 }
 
+TEST(pps, extreme_timestamps_saturate_instead_of_overflowing)
+{
+    fixture f;
+    EXPECT_EQ(f.edge(INT64_MIN + 5).verdict, pulse_verdict::anchored);
+    EXPECT_EQ(f.edge(INT64_MAX - 5).verdict, pulse_verdict::anchored);
+    EXPECT_EQ(f.edge(INT64_MIN + 7).verdict, pulse_verdict::out_of_order);
+    EXPECT_EQ(f.engine.service(at(INT64_MIN)), pps_state::acquiring);
+    pps_config c;
+    c.delay_compensation = nanoseconds{-2'000'000'000'000};
+    EXPECT_EQ(pps_engine::validate(c, 8), errc::invalid_argument);
+}
+
 TEST(pps, small_window_wraps_and_reset_clears)
 {
     std::array<pps_window_entry, 2> w{};

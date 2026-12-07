@@ -5,6 +5,7 @@
 
 #include "chronos/core/arithmetic.hpp"
 #include "chronos/gnss/detail/civil.hpp"
+#include "chronos/gnss/detail/saturate.hpp"
 
 namespace chronos::gnss
 {
@@ -121,8 +122,8 @@ bool pulse_matcher::pop(labelled_pulse& out) noexcept
 bool pulse_matcher::in_window(const pps_pulse& p, const time_message& m) const noexcept
 {
     const nanoseconds d = (m_config.relation == label_relation::message_follows_pulse)
-                              ? m.received - p.on_time
-                              : p.on_time - m.received;
+                              ? detail::sat_diff(m.received, p.on_time)
+                              : detail::sat_diff(p.on_time, m.received);
     return d >= m_config.min_delay && d <= m_config.max_delay;
 }
 
@@ -265,14 +266,14 @@ void pulse_matcher::finalise_due() noexcept
     const bool follows = m_config.relation == label_relation::message_follows_pulse;
     const nanoseconds pulse_wait =
         (follows ? m_config.max_delay : nanoseconds{0}) + m_config.delivery_grace;
-    while (m_pulse_count > 0U && m_now >= m_pulses[0].pulse.on_time + pulse_wait)
+    while (m_pulse_count > 0U && m_now >= detail::sat_add(m_pulses[0].pulse.on_time, pulse_wait))
     {
         finalise(m_pulses[0]);
         remove_pulse(0);
     }
     const nanoseconds message_wait =
         (follows ? nanoseconds{0} : m_config.max_delay) + m_config.delivery_grace;
-    while (m_message_count > 0U && m_now >= m_messages[0].received + message_wait)
+    while (m_message_count > 0U && m_now >= detail::sat_add(m_messages[0].received, message_wait))
     {
         expire_message(m_messages[0]);
         remove_message(0);
@@ -296,7 +297,7 @@ void pulse_matcher::expire_message(const time_message& m) noexcept
     {
         return;
     }
-    const nanoseconds since = m.received - ref;
+    const nanoseconds since = detail::sat_diff(m.received, ref);
     const bool late = (m_config.relation == label_relation::message_follows_pulse)
                           ? (since > m_config.max_delay && since < m_config.period)
                           : (since >= nanoseconds{0} && since < m_config.period);
