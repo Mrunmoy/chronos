@@ -70,28 +70,3 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm
     endif()
     return()
 endif()
-
-# ── host build: nested cross builds for the cores without a preset ─
-
-if(NOT CHRONOS_BUILD_TESTS OR CMAKE_CROSSCOMPILING)
-    return()
-endif()
-find_program(CHRONOS_ARM_GXX arm-none-eabi-g++)
-if(NOT CHRONOS_ARM_GXX OR NOT CHRONOS_QEMU_SYSTEM_ARM)
-    message(STATUS "cortex_m_qemu: arm-none-eabi-g++ or qemu-system-arm not found; qemu tests disabled")
-    return()
-endif()
-
-foreach(_pair "mps2-an385;cortex-m3" "mps2-an500;cortex-m7" "microbit;cortex-m0")
-    list(GET _pair 0 _machine)
-    list(GET _pair 1 _cpu)
-    set(_bin "${CMAKE_CURRENT_BINARY_DIR}/tree-${_machine}")
-    add_test(NAME qemu_cortex_m_build_${_machine}
-        COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR} -DBIN=${_bin} -DCPU=${_cpu}
-                -DTOOLCHAIN=${PROJECT_SOURCE_DIR}/cmake/toolchains/arm-none-eabi.cmake
-                -P ${CMAKE_CURRENT_SOURCE_DIR}/build_firmware.cmake)
-    set_tests_properties(qemu_cortex_m_build_${_machine} PROPERTIES
-        FIXTURES_SETUP qemu_fw_${_machine} LABELS "qemu;adapters" TIMEOUT 900)
-    chronos_add_cortex_m_qemu_run(qemu_cortex_m_run_${_machine} ${_machine}
-        "${_bin}/examples/cortex_m_qemu/cortex_m_qemu.elf" FIXTURE qemu_fw_${_machine})
-endforeach()

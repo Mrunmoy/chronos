@@ -113,8 +113,7 @@ randomised model tests `timer_model.*`), discipline reference-management transit
 - **Cortex-M firmware**: `examples/cortex_m_qemu` (board kits in
   `src/adapters/cortex_m/board`) runs on mps2-an385 (M3), mps2-an386 (M4), mps2-an500 (M7) and
   microbit (M0), in the presets `arm-qemu-mps2-m3`, `arm-qemu-mps2`, `arm-qemu-mps2-m7` and
-  `arm-qemu-microbit`. Host presets also build and run it for M3, M7 and M0 through nested
-  cross builds (`qemu_cortex_m_build_*`). Each run uses `qemu-system-arm` with `-icount`: on
+  `arm-qemu-microbit`. Each run uses `qemu-system-arm` with `-icount`: on
   MPS2 the timekeeper on SysTick (overflow-extended and RTOS-tick configurations) is updated
   from a CMSDK timer interrupt via `compare_clockevent` and checked against an independent
   free-running timer; the micro:bit firmware (`main_microbit.cpp`, Armv6-M) runs the
