@@ -44,7 +44,7 @@ struct timeval;
 #if defined(CLOCK_MONOTONIC)
 #define CHRONOS_CLOCK_MONOTONIC CLOCK_MONOTONIC
 #elif defined(__NEWLIB__) || defined(__PICOLIBC__)
-#define CHRONOS_CLOCK_MONOTONIC ((clockid_t)4) /* newlib/picolibc <time.h> value */
+#define CHRONOS_CLOCK_MONOTONIC 4 /* newlib/picolibc <time.h> value */
 #else
 #error "CLOCK_MONOTONIC is not available from <time.h>"
 #endif
@@ -52,19 +52,19 @@ struct timeval;
 #if defined(CLOCK_MONOTONIC_RAW)
 #define CHRONOS_CLOCK_MONOTONIC_RAW CLOCK_MONOTONIC_RAW
 #elif defined(__NEWLIB__) || defined(__PICOLIBC__)
-#define CHRONOS_CLOCK_MONOTONIC_RAW ((clockid_t)5)
+#define CHRONOS_CLOCK_MONOTONIC_RAW 5
 #endif
 
 #if defined(CLOCK_BOOTTIME)
 #define CHRONOS_CLOCK_BOOTTIME CLOCK_BOOTTIME
 #elif defined(__NEWLIB__) || defined(__PICOLIBC__)
-#define CHRONOS_CLOCK_BOOTTIME ((clockid_t)7)
+#define CHRONOS_CLOCK_BOOTTIME 7
 #endif
 
 #if defined(CLOCK_TAI)
 #define CHRONOS_CLOCK_TAI CLOCK_TAI
 #else
-#define CHRONOS_CLOCK_TAI ((clockid_t)11) /* Chronos-local; Linux value */
+#define CHRONOS_CLOCK_TAI 11 /* Chronos-local; Linux value */
 #endif
 
 #if defined(TIMER_ABSTIME)
