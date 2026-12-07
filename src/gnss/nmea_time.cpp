@@ -83,6 +83,13 @@ result<time_message> nmea_time_source::make(int64_t year, uint32_t month, uint32
         }
         ++secs;
     }
+    // realtime_time is int64 nanoseconds since 1970: labels outside [1970, 2262-04-11] are not
+    // representable (and pre-1970 labels are receiver faults).
+    if (secs < 0 || secs > INT64_MAX / k_ns_per_s - 1)
+    {
+        ++m_counters.rejected_labels;
+        return errc::rejected;
+    }
     time_message m;
     m.received = received;
     m.utc = realtime_time{nanoseconds{secs * k_ns_per_s}};

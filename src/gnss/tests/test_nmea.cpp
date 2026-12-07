@@ -385,6 +385,21 @@ TEST(nmea_time, fraction_and_leap_second_labels)
     EXPECT_EQ(s.stats().rejected_labels, 2U);
 }
 
+TEST(nmea_time, labels_outside_the_realtime_range_are_rejected)
+{
+    // Regression (fuzzer): a ZDA year of 0622 overflowed the int64 nanosecond conversion.
+    nmea_time_config c;
+    c.carrier = nmea::sentence_type::zda;
+    nmea_time_source s(c);
+    EXPECT_FALSE(push_line(s, make("GNZDA,213712.000,12,02,0622,,"), 0).has_value());
+    EXPECT_FALSE(push_line(s, make("GNZDA,213712.000,12,02,1969,,"), 0).has_value());
+    EXPECT_FALSE(push_line(s, make("GNZDA,000000.000,12,04,2262,,"), 0).has_value());
+    EXPECT_FALSE(push_line(s, make("GNZDA,000000.000,01,01,9999,,"), 0).has_value());
+    EXPECT_TRUE(push_line(s, make("GNZDA,000000.000,01,01,1970,,"), 0).has_value());
+    EXPECT_TRUE(push_line(s, make("GNZDA,000000.000,01,01,2262,,"), 0).has_value());
+    EXPECT_EQ(s.stats().rejected_labels, 4U);
+}
+
 TEST(nmea_time, counts_errors)
 {
     nmea_time_source s;

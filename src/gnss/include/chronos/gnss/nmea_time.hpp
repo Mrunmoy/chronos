@@ -15,6 +15,8 @@
 /// - GSA fix mode 1 = no fix.
 /// - RMC carries a two-digit year; gpsd maps 69..99 to 19xx. Chronos instead uses a
 ///   caller-supplied pivot year (window [pivot, pivot + 99]).
+/// Labels outside the POSIX nanosecond range of realtime_time (before 1970 or after
+/// 2262-04-11) are rejected.
 /// NMEA sentences carry no leap-second announcement and no GPS - UTC offset, so messages
 /// from this source have leap = unknown and gps_utc_valid = false.
 
