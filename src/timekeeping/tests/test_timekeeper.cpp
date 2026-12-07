@@ -131,6 +131,82 @@ TEST(timekeeper, frequency_adjustment_changes_rate_but_not_raw)
     EXPECT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(600'000)), errc::out_of_range);
 }
 
+TEST(timekeeper, source_frequency_change_requires_capability)
+{
+    fixture_parts p(1'000'000, 32);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    EXPECT_EQ(p.tk.set_source_frequency(2'000'000), errc::not_supported);
+}
+
+TEST(timekeeper, source_frequency_changes_keep_clocks_continuous_and_exact)
+{
+    using clocksource::clocksource_flags;
+    manual_counter counter(48'000'000, 32,
+                           clocksource_flags::stable | clocksource_flags::frequency_may_change);
+    core::null_lock lock;
+    timekeeper_config cfg;
+    cfg.max_update_interval = 10ms;
+    timekeeper tk(counter, lock, cfg);
+    ASSERT_EQ(tk.init(), errc::ok);
+    ASSERT_EQ(tk.set_frequency(frequency_offset::from_ppb(25'000)), errc::ok);
+
+    // DVFS-like rate sequence; exact elapsed time accumulates per segment.
+    constexpr uint64_t rates[] = {48'000'000, 12'000'000, 32'768, 64'000'000, 1'000'000, 48'000'000};
+    int64_t expected_raw = 0;
+    int64_t last_mono = 0;
+    uint64_t hz = rates[0];
+    for (const uint64_t next : rates)
+    {
+        uint64_t segment_ticks = 0;
+        if (next != hz)
+        {
+            const int64_t before = tk.monotonic_now().time_since_epoch().count();
+            ASSERT_EQ(tk.set_source_frequency(next), errc::ok);
+            // Publishing the new scale must not move any clock.
+            EXPECT_EQ(tk.monotonic_now().time_since_epoch().count(), before);
+            hz = next;
+        }
+        EXPECT_EQ(tk.resolution().count(), exact_ns(1, hz) + ((1'000'000'000U % hz) != 0U ? 1 : 0));
+        for (int i = 0; i < 300; ++i)
+        {
+            const uint64_t step = hz / 1000U + static_cast<uint64_t>(i % 7); // ~1 ms + jitter
+            counter.advance(step);
+            segment_ticks += step;
+            const int64_t mono = tk.monotonic_now().time_since_epoch().count();
+            ASSERT_GE(mono, last_mono);
+            last_mono = mono;
+            if (i % 5 == 0)
+            {
+                tk.update();
+            }
+        }
+        expected_raw += exact_ns(segment_ticks, hz);
+    }
+    tk.update();
+    const int64_t raw = tk.raw_monotonic_now().time_since_epoch().count();
+    // Scale rounding (mult) and one rescale per rate change bound the residual.
+    EXPECT_LE(std::llabs(raw - expected_raw), 10);
+    const int64_t mono = tk.monotonic_now().time_since_epoch().count();
+    EXPECT_NEAR(static_cast<double>(mono - raw), static_cast<double>(raw) * 25e-6, 500.0);
+}
+
+TEST(timekeeper, source_frequency_change_rejects_rate_that_breaks_update_interval)
+{
+    using clocksource::clocksource_flags;
+    manual_counter counter(1'000'000, 24, clocksource_flags::frequency_may_change);
+    core::null_lock lock;
+    timekeeper_config cfg;
+    cfg.max_update_interval = 1s; // 2^24 ticks at 1 MHz is 16.7 s
+    timekeeper tk(counter, lock, cfg);
+    ASSERT_EQ(tk.init(), errc::ok);
+    counter.advance(500'000);
+    const int64_t before = tk.monotonic_now().time_since_epoch().count();
+    EXPECT_EQ(tk.set_source_frequency(100'000'000), errc::invalid_argument); // wraps in 0.17 s
+    EXPECT_EQ(tk.set_source_frequency(0), errc::invalid_argument);
+    EXPECT_EQ(tk.monotonic_now().time_since_epoch().count(), before);
+    EXPECT_EQ(tk.resolution(), 1us);
+}
+
 TEST(timekeeper, monotonic_never_decreases_under_random_adjustments_and_steps)
 {
     constexpr uint64_t hz = 32'768;

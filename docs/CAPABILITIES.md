@@ -36,7 +36,7 @@ Validated with: GCC 13.3 and Clang 18.1 on x86-64 Linux, presets `host-debug`, `
 | `clocksource` interface and `clocksource_info` (resolution, max observation interval at worst-case tolerance) | implemented+verified | |
 | Software counter extension | implemented+verified | Correct only for observations < one counter period apart; longer gaps are undetectable by design. |
 | Overflow-interrupt-assisted counter extension | implemented+verified | Randomised delayed-ISR test; correct only if the overflow ISR is delayed < one period. |
-| Runtime clocksource frequency change (`frequency_may_change`) | planned | Flag is declared; `timekeeper` computes its scale once at `init()` and does not handle rate changes. |
+| Runtime clocksource frequency change (`frequency_may_change`) | implemented + verified | `timekeeper::set_source_frequency()` rescales without discontinuity; the integrator must call it at the rate switch (ticks counted in between are converted at the wrong rate). |
 | Per-CPU counters (`per_cpu`) | unsupported | Flag declared; no cross-core handling. |
 | Hardware capture (`hardware_capture`) | contract | Flag only. |
 | `clockevent_device` alarm interface | contract | No driver, adapter or simulator implementation yet, so past-deadline and bound semantics are untested. |

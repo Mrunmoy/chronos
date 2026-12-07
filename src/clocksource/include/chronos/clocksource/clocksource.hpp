@@ -29,7 +29,8 @@ enum class clocksource_flags : uint32_t
 {
     none = 0,
     continues_in_suspend = 1U << 0U, ///< Counter keeps running while the system is suspended.
-    frequency_may_change = 1U << 1U, ///< Rate can change at runtime (DVFS, prescaler change).
+    frequency_may_change = 1U << 1U, ///< Rate can change at runtime; report each change through
+                                     ///< timekeeping::timekeeper::set_source_frequency().
     hardware_capture = 1U << 2U,     ///< Peripheral can latch the counter on an external event.
     per_cpu = 1U << 3U,              ///< Values are not comparable across cores.
     stable = 1U << 4U,               ///< Crystal/TCXO-derived; suitable for timekeeping.

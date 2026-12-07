@@ -42,12 +42,12 @@ behaviour to test yet), **planned** (no code yet).
 | — Chronos contract (allocation/exception/RTTI) | CHR-GEN-001 | all | symbol_audit (ctest -L audit) | tested |
 | — Chronos contract (package) | CHR-DX-001 | all | package_install, package_consumer_* (ctest -L package) | tested |
 | — Chronos contract (spec acquisition) | CHR-DX-003 | tools/specs | `fetch.py --verify`, `--check-metadata` | tested (manual run) |
+| — Chronos contract (runtime clocksource frequency change) | CHR-CS-007 | timekeeping | test_timekeeper.cpp: timekeeper.source_frequency_changes_keep_clocks_continuous_and_exact, .source_frequency_change_requires_capability, .source_frequency_change_rejects_rate_that_breaks_update_interval | tested |
 
 ## Planned
 
 | Source (section) | Requirement IDs | Owning module |
 |---|---|---|
-| — Chronos contract (runtime clocksource frequency change) | CHR-CS-007 | timekeeping |
 | linux-docs timers/hrtimers.rst, highres.rst, no_hz.rst; impl-freertos, impl-zephyr, minix3-clock (behavioural) | CHR-TMR-001…008 | timers |
 | linux-docs timers/highres.rst (clock event programming) | CHR-CE-002, -003, -004 | clockevent adapters, sim |
 | rfc5905 §6 (timestamp formats, eras), §7 (packet), §8 (on-wire), §10 (clock filter), §11.2.1 (selection) | CHR-NTP-001…005 | ntp |
