@@ -28,6 +28,7 @@
 #include "chronos/core/status.hpp"
 #include "chronos/core/time.hpp"
 
+#include <atomic>
 #include <cstdint>
 
 namespace chronos::timekeeping
@@ -102,6 +103,7 @@ public:
     [[nodiscard]] realtime_time to_realtime(monotonic_time t) const noexcept override;
     [[nodiscard]] clock_quality quality() const noexcept override;
     [[nodiscard]] frequency_offset frequency() const noexcept;
+    /// @brief Duration of one counter tick at the current nominal rate, rounded up.
     [[nodiscard]] nanoseconds resolution() const noexcept;
     /// @brief False once a resume happened whose suspended duration was unknown.
     [[nodiscard]] bool boottime_includes_suspend() const noexcept;
@@ -127,6 +129,19 @@ public:
     /// @brief Set realtime to @p t (monotonic unaffected), subject to step policy unless this
     ///        is the first time realtime is established.
     [[nodiscard]] errc set_realtime(realtime_time t) noexcept;
+
+    /// @brief The counter's rate changed (DVFS, prescaler or clock-tree change) to @p new_hz.
+    ///
+    /// Elapsed ticks are accumulated at the old rate, the fractional nanosecond state is
+    /// rescaled, and the new scale is published in the same write section, so every clock stays
+    /// continuous and monotonic never decreases. Call it as close as possible to the moment the
+    /// rate switches: ticks counted between the switch and this call are converted at the wrong
+    /// rate, an error of (ticks in that window) x |1/old_hz - 1/new_hz|. The frequency
+    /// correction (set_frequency) is kept and applied to the new nominal rate.
+    /// @return errc::not_supported unless the clocksource sets frequency_may_change;
+    ///         errc::invalid_argument if @p new_hz is 0 or makes max_update_interval reach the
+    ///         counter's max_observation_interval (state unchanged).
+    [[nodiscard]] errc set_source_frequency(uint64_t new_hz) noexcept;
 
     [[nodiscard]] errc set_tai_offset(int16_t tai_minus_utc_s) noexcept;
     void set_quality(const clock_quality& q) noexcept;
@@ -178,6 +193,14 @@ private:
         bool tai_valid;
     };
 
+    struct scale_params
+    {
+        uint64_t mult;
+        uint64_t max_delta;
+        uint32_t shift;
+    };
+
+    [[nodiscard]] result<scale_params> scale_for(uint64_t hz) const noexcept;
     [[nodiscard]] static int64_t project(int64_t base, uint64_t frac, uint64_t delta,
                                          uint64_t mult, uint32_t shift,
                                          uint64_t max_delta) noexcept;
@@ -195,6 +218,7 @@ private:
     core::lock_interface& m_lock;
     timekeeper_config m_config;
     uint64_t m_suspend_cycle{0};
+    std::atomic<uint64_t> m_frequency_hz{0}; ///< Nominal counter rate (set_source_frequency).
     state m_shadow{};
     clock_quality m_quality_shadow{};
     timekeeper_stats m_stats{};

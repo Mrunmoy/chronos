@@ -53,6 +53,32 @@ timekeeper::timekeeper(const clocksource::clocksource& source, core::lock_interf
 {
 }
 
+result<timekeeper::scale_params> timekeeper::scale_for(uint64_t hz) const noexcept
+{
+    clocksource::clocksource_info info = m_source.info();
+    info.frequency_hz = hz;
+    if (hz == 0U || m_config.max_update_interval >= info.max_observation_interval())
+    {
+        return errc::invalid_argument;
+    }
+    // Fast path covers twice the promised update interval so a late update stays exact.
+    const auto interval_ticks =
+        core::ns_to_ticks(static_cast<uint64_t>(m_config.max_update_interval.count()), hz);
+    if (!interval_ticks)
+    {
+        return errc::invalid_argument;
+    }
+    const uint64_t max_input =
+        (interval_ticks.value() > UINT64_MAX / 2U) ? UINT64_MAX : interval_ticks.value() * 2U;
+    const auto sc =
+        core::compute_scale(hz, core::k_ns_per_s, max_input, m_config.max_frequency_adjust_ppm);
+    if (!sc)
+    {
+        return sc.error();
+    }
+    return scale_params{sc.value().mult, sc.value().max_input, sc.value().shift};
+}
+
 errc timekeeper::init() noexcept
 {
     const clocksource::clocksource_info& info = m_source.info();
@@ -62,36 +88,21 @@ errc timekeeper::init() noexcept
     {
         return errc::invalid_argument;
     }
-    if (m_config.max_update_interval >= info.max_observation_interval())
-    {
-        return errc::invalid_argument;
-    }
-
-    // Fast path covers twice the promised update interval so a late update stays exact.
-    const auto interval_ticks = core::ns_to_ticks(
-        static_cast<uint64_t>(m_config.max_update_interval.count()), info.frequency_hz);
-    if (!interval_ticks)
-    {
-        return errc::invalid_argument;
-    }
-    const uint64_t max_input = (interval_ticks.value() > UINT64_MAX / 2U)
-                                   ? UINT64_MAX
-                                   : interval_ticks.value() * 2U;
-    const auto sc = core::compute_scale(info.frequency_hz, core::k_ns_per_s, max_input,
-                                        m_config.max_frequency_adjust_ppm);
+    const result<scale_params> sc = scale_for(info.frequency_hz);
     if (!sc)
     {
         return sc.error();
     }
 
     core::scoped_lock guard(m_lock);
+    m_frequency_hz.store(info.frequency_hz, std::memory_order_relaxed);
     m_shadow = state{};
     m_shadow.mask = info.mask();
     m_shadow.cycle_last = m_source.read() & m_shadow.mask;
     m_shadow.mult = sc.value().mult;
     m_shadow.raw_mult = sc.value().mult;
     m_shadow.shift = sc.value().shift;
-    m_shadow.max_delta = sc.value().max_input;
+    m_shadow.max_delta = sc.value().max_delta;
     m_shadow.boottime_complete = true;
     m_quality_shadow = clock_quality{};
     m_stats = timekeeper_stats{};
@@ -251,7 +262,8 @@ frequency_offset timekeeper::frequency() const noexcept
 
 nanoseconds timekeeper::resolution() const noexcept
 {
-    return m_source.info().resolution();
+    const uint64_t hz = m_frequency_hz.load(std::memory_order_relaxed);
+    return nanoseconds{static_cast<int64_t>(core::ticks_to_ns(1U, hz, rounding::up).value_or(0U))};
 }
 
 bool timekeeper::boottime_includes_suspend() const noexcept
@@ -367,6 +379,42 @@ errc timekeeper::set_frequency(frequency_offset offset) noexcept
     }
     m_shadow.freq_scaled_ppb = offset.scaled_ppb;
     m_shadow.mult = adjusted_mult(m_shadow.raw_mult, offset.scaled_ppb);
+    ++m_stats.frequency_changes;
+    end_write();
+    return errc::ok;
+}
+
+errc timekeeper::set_source_frequency(uint64_t new_hz) noexcept
+{
+    if (!clocksource::has_flag(m_source.info().flags,
+                               clocksource::clocksource_flags::frequency_may_change))
+    {
+        return errc::not_supported;
+    }
+    const result<scale_params> sc = scale_for(new_hz);
+    if (!sc)
+    {
+        return sc.error();
+    }
+    core::scoped_lock guard(m_lock);
+    const uint64_t now = begin_write();
+    if (!m_shadow.suspended)
+    {
+        accumulate(m_shadow, now);
+    }
+    // Fractions are nanoseconds scaled by 2^shift; carry them into the new fixed-point scale.
+    const uint32_t old_shift = m_shadow.shift;
+    const uint32_t new_shift = sc.value().shift;
+    const auto rescale = [&](uint64_t frac) noexcept {
+        return core::shr(core::shl(core::u128{0, frac}, new_shift), old_shift).lo;
+    };
+    m_shadow.mono_frac = rescale(m_shadow.mono_frac);
+    m_shadow.raw_frac = rescale(m_shadow.raw_frac);
+    m_shadow.shift = new_shift;
+    m_shadow.raw_mult = sc.value().mult;
+    m_shadow.mult = adjusted_mult(m_shadow.raw_mult, m_shadow.freq_scaled_ppb);
+    m_shadow.max_delta = sc.value().max_delta;
+    m_frequency_hz.store(new_hz, std::memory_order_relaxed);
     ++m_stats.frequency_changes;
     end_write();
     return errc::ok;
