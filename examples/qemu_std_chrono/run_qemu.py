@@ -67,7 +67,8 @@ def run_qemu(args):
             if not chunk:
                 break
             buf += chunk
-            if b"\nDONE\n" in buf.replace(b"\r", b""):
+            text = buf.decode(errors="replace").replace("\r", "")
+            if re.search(args.done, text[: text.rfind("\n") + 1], re.M):
                 break
     finally:
         proc.kill()
@@ -75,16 +76,16 @@ def run_qemu(args):
     return buf.decode(errors="replace").replace("\r", ""), cmd
 
 
-def check_transcript(text, errors, expect_result):
+def check_transcript(text, errors, args):
     checks = re.findall(r"^CHECK (PASS|FAIL) (\S+)$", text, re.M)
-    if not checks:
+    if not checks and not args.no_checks:
         errors.append("no CHECK lines in the UART transcript")
     for verdict, name in checks:
         if verdict != "PASS":
             errors.append(f"firmware check failed: {name}")
-    if "DONE" not in text.splitlines():
-        errors.append("firmware did not reach DONE (timeout or crash)")
-    if expect_result and "RESULT PASS" not in text.splitlines():
+    if not re.search(args.done, text, re.M):
+        errors.append(f"firmware never printed a line matching {args.done!r} (timeout or crash)")
+    if args.expect_result and "RESULT PASS" not in text.splitlines():
         errors.append("RESULT PASS missing")
     for bad in ("PANIC", "HEAP:"):
         if bad in text:
@@ -254,6 +255,8 @@ def main():
     ap.add_argument("--icount", default="shift=3,sleep=off")
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--expect-result", action="store_true")
+    ap.add_argument("--done", default=r"^DONE$", help="regex of the line that ends the run")
+    ap.add_argument("--no-checks", action="store_true", help="firmware prints no CHECK lines")
     ap.add_argument("--zero-heap", action="store_true")
     ap.add_argument("--expect-line", action="append", default=[], help="regex that must match a line")
     ap.add_argument("--report")
@@ -262,7 +265,7 @@ def main():
     text, cmd = run_qemu(args)
     errors = []
     report = ["command: " + " ".join(cmd), "", "UART transcript:", text.rstrip(), ""]
-    n = check_transcript(text, errors, args.expect_result)
+    n = check_transcript(text, errors, args)
     for pat in args.expect_line:
         if not re.search(pat, text, re.M):
             errors.append(f"no transcript line matches {pat!r}")
