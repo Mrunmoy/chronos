@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+
+#include "chronos/timekeeping/timekeeper.hpp"
+
+#include "chronos/core/arithmetic.hpp"
+#include "chronos/test/manual_counter.hpp"
+
+#include <gtest/gtest.h>
+
+#include <random>
+
+namespace chronos::timekeeping
+{
+namespace
+{
+
+using namespace std::chrono_literals;
+using test::manual_counter;
+
+struct fixture_parts
+{
+    manual_counter counter;
+    core::null_lock lock;
+    timekeeper tk;
+
+    fixture_parts(uint64_t hz, uint32_t width, timekeeper_config cfg = {})
+        : counter(hz, width)
+        , tk(counter, lock, cfg)
+    {
+    }
+};
+
+int64_t exact_ns(uint64_t ticks, uint64_t hz)
+{
+    return static_cast<int64_t>(core::ticks_to_ns(ticks, hz).value());
+}
+
+TEST(timekeeper, rejects_update_interval_longer_than_counter_period)
+{
+    timekeeper_config cfg;
+    cfg.max_update_interval = 200ms; // 24-bit at 168 MHz wraps in ~99.9 ms
+    fixture_parts p(168'000'000, 24, cfg);
+    EXPECT_EQ(p.tk.init(), errc::invalid_argument);
+    cfg.max_update_interval = 50ms;
+    fixture_parts q(168'000'000, 24, cfg);
+    EXPECT_EQ(q.tk.init(), errc::ok);
+}
+
+TEST(timekeeper, starts_at_zero_with_unknown_utc)
+{
+    fixture_parts p(1'000'000, 32);
+    p.counter.set(12345);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    EXPECT_EQ(p.tk.monotonic_now().time_since_epoch(), 0ns);
+    EXPECT_EQ(p.tk.quality().state, sync_state::uninitialised);
+    EXPECT_EQ(p.tk.tai_now().error(), errc::unsynchronised);
+    p.counter.advance(1'000'000);
+    EXPECT_EQ(p.tk.monotonic_now().time_since_epoch(), 1s);
+    EXPECT_EQ(p.tk.raw_monotonic_now().time_since_epoch(), 1s);
+    EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 1s);
+}
+
+// A 24-bit 168 MHz counter (Cortex-M SysTick-like) wraps every ~0.1 s; one hour of operation
+// with updates every 40 ms must track the exact elapsed time within the scale error bound.
+TEST(timekeeper, narrow_counter_tracks_exact_time_across_many_wraps)
+{
+    timekeeper_config cfg;
+    cfg.max_update_interval = 50ms;
+    constexpr uint64_t hz = 168'000'000;
+    fixture_parts p(hz, 24, cfg);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    std::mt19937_64 rng(1);
+    uint64_t total = 0;
+    while (total < hz * 3600U)
+    {
+        const uint64_t step = 1U + rng() % (hz / 25U); // up to 40 ms
+        p.counter.advance(step);
+        total += step;
+        if ((rng() & 1U) != 0U)
+        {
+            p.tk.update();
+        }
+        else
+        {
+            p.tk.update();
+            p.counter.advance(1);
+            total += 1;
+        }
+    }
+    const int64_t got = p.tk.monotonic_now().time_since_epoch().count();
+    const int64_t want = exact_ns(total, hz);
+    // Accumulation carries the fractional remainder, so only mult rounding contributes:
+    // |err| <= elapsed / 2^(shift+1) + 1 ns. For 168 MHz the bound is far below 1 us/hour.
+    EXPECT_LE(std::llabs(got - want), 1000) << got - want;
+    EXPECT_GE(p.tk.stats().updates, 90'000U);
+    EXPECT_EQ(p.tk.stats().late_updates, 0U);
+}
+
+TEST(timekeeper, late_read_beyond_fast_path_is_exact_with_64_bit_counter)
+{
+    timekeeper_config cfg;
+    cfg.max_update_interval = 1s;
+    constexpr uint64_t hz = 24'000'000;
+    fixture_parts p(hz, 64, cfg);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    p.counter.advance(hz * 86'400U); // a whole day without update()
+    const int64_t got = p.tk.monotonic_now().time_since_epoch().count();
+    EXPECT_LE(std::llabs(got - exact_ns(hz * 86'400U, hz)), 100);
+    p.tk.update();
+    EXPECT_EQ(p.tk.stats().late_updates, 1U);
+    EXPECT_LE(std::llabs(p.tk.monotonic_now().time_since_epoch().count() - got), 100);
+}
+
+TEST(timekeeper, frequency_adjustment_changes_rate_but_not_raw)
+{
+    constexpr uint64_t hz = 1'000'000'000;
+    fixture_parts p(hz, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    ASSERT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(100'000)), errc::ok); // +100 ppm
+    for (int i = 0; i < 100; ++i)
+    {
+        p.counter.advance(hz / 10U);
+        p.tk.update();
+    }
+    const int64_t mono = p.tk.monotonic_now().time_since_epoch().count();
+    const int64_t raw = p.tk.raw_monotonic_now().time_since_epoch().count();
+    EXPECT_EQ(raw, 10'000'000'000);
+    EXPECT_NEAR(static_cast<double>(mono - raw), 1'000'000.0, 2.0); // 100 ppm of 10 s
+    EXPECT_EQ(p.tk.frequency(), frequency_offset::from_ppb(100'000));
+    EXPECT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(600'000)), errc::out_of_range);
+}
+
+TEST(timekeeper, monotonic_never_decreases_under_random_adjustments_and_steps)
+{
+    constexpr uint64_t hz = 32'768;
+    timekeeper_config cfg;
+    cfg.max_update_interval = 2s;
+    fixture_parts p(hz, 32, cfg);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    std::mt19937_64 rng(99);
+    int64_t last_mono = 0;
+    int64_t last_raw = 0;
+    for (int i = 0; i < 200'000; ++i)
+    {
+        switch (rng() % 5U)
+        {
+        case 0: p.counter.advance(rng() % 3U); break;
+        case 1: p.tk.update(); break;
+        case 2:
+        {
+            const int64_t ppb = static_cast<int64_t>(rng() % 1'000'001U) - 500'000;
+            ASSERT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(ppb)), errc::ok);
+            break;
+        }
+        case 3:
+            ASSERT_EQ(p.tk.step_realtime(nanoseconds{static_cast<int64_t>(rng() % 2'000'000'000U) - 1'000'000'000}),
+                      errc::ok);
+            break;
+        default: p.counter.advance(rng() % 4000U); break;
+        }
+        const int64_t mono = p.tk.monotonic_now().time_since_epoch().count();
+        const int64_t raw = p.tk.raw_monotonic_now().time_since_epoch().count();
+        ASSERT_GE(mono, last_mono) << "iteration " << i;
+        ASSERT_GE(raw, last_raw);
+        last_mono = mono;
+        last_raw = raw;
+    }
+}
+
+TEST(timekeeper, realtime_steps_follow_policy_and_leave_monotonic_alone)
+{
+    fixture_parts p(1'000'000, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    p.tk.set_step_policy(step_policy{false, 3600s});
+    const realtime_time t0{std::chrono::seconds{1'700'000'000}};
+    // The first establishment of realtime is never a policy violation.
+    ASSERT_EQ(p.tk.set_realtime(t0), errc::ok);
+    EXPECT_EQ(p.tk.realtime_now(), t0);
+    const uint32_t gen = p.tk.realtime_generation();
+    EXPECT_EQ(p.tk.step_realtime(-1s), errc::rejected);
+    EXPECT_EQ(p.tk.step_realtime(7200s), errc::rejected);
+    EXPECT_EQ(p.tk.stats().rejected_steps, 2U);
+    ASSERT_EQ(p.tk.step_realtime(5s), errc::ok);
+    EXPECT_EQ(p.tk.realtime_now(), t0 + 5s);
+    EXPECT_EQ(p.tk.realtime_generation(), gen + 1U);
+    EXPECT_EQ(p.tk.monotonic_now().time_since_epoch(), 0ns);
+    EXPECT_EQ(p.tk.to_realtime(monotonic_time{2s}), t0 + 7s);
+}
+
+TEST(timekeeper, tai_requires_known_offset)
+{
+    fixture_parts p(1'000'000, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    ASSERT_EQ(p.tk.set_realtime(realtime_time{100s}), errc::ok);
+    EXPECT_EQ(p.tk.now(clock_id::tai).error(), errc::unsynchronised);
+    EXPECT_EQ(p.tk.set_tai_offset(-1), errc::out_of_range);
+    ASSERT_EQ(p.tk.set_tai_offset(37), errc::ok);
+    EXPECT_EQ(p.tk.tai_now().value().time_since_epoch(), 137s);
+    // Quality updates that omit TAI information keep the known offset.
+    p.tk.set_quality(clock_quality{});
+    EXPECT_EQ(p.tk.now(clock_id::tai).value(), 137s);
+}
+
+TEST(timekeeper, suspend_resume_with_running_counter_advances_boottime_only)
+{
+    using clocksource::clocksource_flags;
+    manual_counter counter(1'000'000, 64,
+                           clocksource_flags::stable | clocksource_flags::continues_in_suspend);
+    core::null_lock lock;
+    timekeeper tk(counter, lock);
+    ASSERT_EQ(tk.init(), errc::ok);
+    ASSERT_EQ(tk.set_realtime(realtime_time{1000s}), errc::ok);
+    counter.advance(1'000'000);
+    ASSERT_EQ(tk.suspend(), errc::ok);
+    EXPECT_EQ(tk.suspend(), errc::invalid_state);
+    counter.advance(500'000);
+    // Frozen while suspended.
+    EXPECT_EQ(tk.monotonic_now().time_since_epoch(), 1s);
+    counter.advance(9'500'000);
+    ASSERT_EQ(tk.resume(), errc::ok);
+    EXPECT_EQ(tk.monotonic_now().time_since_epoch(), 1s);
+    EXPECT_EQ(tk.boottime_now().time_since_epoch(), 11s);
+    EXPECT_EQ(tk.realtime_now().time_since_epoch(), 1011s);
+    EXPECT_TRUE(tk.boottime_includes_suspend());
+}
+
+TEST(timekeeper, resume_without_sleep_information_marks_boottime_incomplete)
+{
+    fixture_parts p(1'000'000, 64);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    clock_quality q;
+    q.state = sync_state::synchronised;
+    q.max_error = 1ms;
+    p.tk.set_quality(q);
+    ASSERT_EQ(p.tk.suspend(), errc::ok);
+    p.counter.advance(5'000'000);
+    ASSERT_EQ(p.tk.resume(), errc::ok);
+    EXPECT_FALSE(p.tk.boottime_includes_suspend());
+    EXPECT_EQ(p.tk.quality().state, sync_state::unsynchronised);
+    EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 0ns);
+    // An externally measured duration (e.g. from an RTC) is accepted.
+    ASSERT_EQ(p.tk.suspend(), errc::ok);
+    const nanoseconds slept = 30s;
+    ASSERT_EQ(p.tk.resume(&slept), errc::ok);
+    EXPECT_EQ(p.tk.boottime_now().time_since_epoch(), 30s);
+}
+
+TEST(timekeeper, ticks_for_never_fires_early_and_is_tight)
+{
+    timekeeper_config cfg;
+    cfg.max_update_interval = 50ms;
+    constexpr uint64_t hz = 48'000'000;
+    fixture_parts p(hz, 24, cfg);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    ASSERT_EQ(p.tk.set_frequency(frequency_offset::from_ppb(-37'123)), errc::ok);
+    std::mt19937_64 rng(5);
+    for (int i = 0; i < 20'000; ++i)
+    {
+        p.counter.advance(rng() % (hz / 50U));
+        p.tk.update();
+        const monotonic_time now = p.tk.monotonic_now();
+        const monotonic_time target = now + nanoseconds{static_cast<int64_t>(rng() % 30'000'000U)};
+        const tick_deadline d = p.tk.ticks_for(target);
+        ASSERT_FALSE(d.clamped);
+        const uint64_t base = p.counter.total();
+        const uint64_t delta = (d.value.value - (base & 0xFF'FFFFU)) & 0xFF'FFFFU;
+        p.counter.advance(delta);
+        ASSERT_GE(p.tk.monotonic_now(), target) << i;
+        if (delta > 0U)
+        {
+            p.counter.set(p.counter.total() - 1U);
+            ASSERT_LT(p.tk.monotonic_now(), target) << i;
+            p.counter.advance(1);
+        }
+    }
+    const tick_deadline far = p.tk.ticks_for(p.tk.monotonic_now() + 10s);
+    EXPECT_TRUE(far.clamped);
+}
+
+} // namespace
+} // namespace chronos::timekeeping

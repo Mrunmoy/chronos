@@ -1,0 +1,6 @@
+build/
+/references/cache/
+/results/raw/
+.cache/
+compile_commands.json
+*.swp

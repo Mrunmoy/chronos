@@ -1,0 +1,51 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "CHRONOS_BUILD_TESTS": "ON"
+            }
+        },
+        { "name": "host-debug", "inherits": "base", "displayName": "Host GCC Debug",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc" } },
+        { "name": "host-release", "inherits": "base", "displayName": "Host GCC Release",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc" } },
+        { "name": "clang-debug", "inherits": "base", "displayName": "Host Clang Debug",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang" } },
+        { "name": "clang-release", "inherits": "base", "displayName": "Host Clang Release",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang" } },
+        { "name": "asan", "inherits": "base", "displayName": "ASan + UBSan (Clang)",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_ENABLE_SANITIZERS": "ON" } },
+        { "name": "tsan", "inherits": "base", "displayName": "ThreadSanitizer (Clang)",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_ENABLE_TSAN": "ON" } },
+        { "name": "coverage", "inherits": "base", "displayName": "GCC coverage",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc", "CHRONOS_ENABLE_COVERAGE": "ON" } },
+        { "name": "fuzz", "inherits": "base", "displayName": "libFuzzer harnesses (Clang)",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_BUILD_FUZZ": "ON", "CHRONOS_ENABLE_SANITIZERS": "ON" } },
+        { "name": "profile-minimal", "inherits": "base", "displayName": "Minimal profile",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CHRONOS_PROFILE": "minimal" } },
+        { "name": "profile-standalone", "inherits": "base",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CHRONOS_PROFILE": "standalone" } },
+        { "name": "profile-networked", "inherits": "base",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CHRONOS_PROFILE": "networked" } },
+        { "name": "profile-precision", "inherits": "base",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CHRONOS_PROFILE": "precision" } }
+    ],
+    "buildPresets": [
+        { "name": "host-debug", "configurePreset": "host-debug" },
+        { "name": "clang-debug", "configurePreset": "clang-debug" },
+        { "name": "asan", "configurePreset": "asan" },
+        { "name": "tsan", "configurePreset": "tsan" }
+    ],
+    "testPresets": [
+        { "name": "host-debug", "configurePreset": "host-debug", "output": { "outputOnFailure": true } },
+        { "name": "clang-debug", "configurePreset": "clang-debug", "output": { "outputOnFailure": true } },
+        { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },
+        { "name": "tsan", "configurePreset": "tsan", "output": { "outputOnFailure": true } }
+    ]
+}

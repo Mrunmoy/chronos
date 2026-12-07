@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+{
+  description = "chronos: portable embedded timekeeping and clock synchronisation";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
+
+  outputs = { self, nixpkgs, flake-utils }:
+    flake-utils.lib.eachDefaultSystem (system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+      in
+      {
+        devShells = {
+          # Host C++20 (GCC + Clang), sanitizers, fuzzing, ARM/AArch64 cross, QEMU, NTP/PTP interop.
+          default = pkgs.mkShell {
+            name = "chronos";
+            packages = with pkgs; [
+              gcc-arm-embedded
+              pkgsCross.aarch64-multiplatform.buildPackages.gcc
+              qemu
+              cmake
+              ninja
+              clang
+              clang-tools
+              llvmPackages.libllvm
+              gtest
+              gcovr
+              gdb
+              python3
+              git
+              chrony
+              ntp
+              linuxptp
+            ];
+            shellHook = ''
+              export PS1="[chronos] \w $ "
+            '';
+          };
+
+          # Slim shell used by CI for cross-compilation, QEMU acceptance and footprint checks.
+          arm = pkgs.mkShell {
+            name = "chronos-arm";
+            packages = with pkgs; [
+              gcc-arm-embedded
+              pkgsCross.aarch64-multiplatform.buildPackages.gcc
+              qemu
+              cmake
+              ninja
+              python3
+            ];
+          };
+        };
+      }
+    );
+}

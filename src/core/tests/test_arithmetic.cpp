@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+
+#include "chronos/core/arithmetic.hpp"
+
+#include <gtest/gtest.h>
+
+#include <random>
+
+namespace chronos::core
+{
+namespace
+{
+
+struct conversion_vector
+{
+    uint64_t input;
+    uint64_t hz;
+    rounding mode;
+    uint64_t expected;
+    bool overflow;
+};
+
+#include "arith_vectors.inc"
+
+TEST(arithmetic, ticks_to_ns_matches_exact_reference)
+{
+    for (const conversion_vector& v : k_ticks_to_ns_vectors)
+    {
+        const result<uint64_t> r = ticks_to_ns(v.input, v.hz, v.mode);
+        if (v.overflow)
+        {
+            ASSERT_EQ(r.error(), errc::overflow) << v.input << " @ " << v.hz;
+        }
+        else
+        {
+            ASSERT_TRUE(r.has_value()) << v.input << " @ " << v.hz;
+            ASSERT_EQ(r.value(), v.expected)
+                << v.input << " @ " << v.hz << " mode " << static_cast<int>(v.mode);
+        }
+    }
+}
+
+TEST(arithmetic, ns_to_ticks_matches_exact_reference)
+{
+    for (const conversion_vector& v : k_ns_to_ticks_vectors)
+    {
+        const result<uint64_t> r = ns_to_ticks(v.input, v.hz, v.mode);
+        if (v.overflow)
+        {
+            ASSERT_EQ(r.error(), errc::overflow);
+        }
+        else
+        {
+            ASSERT_TRUE(r.has_value());
+            ASSERT_EQ(r.value(), v.expected)
+                << v.input << " @ " << v.hz << " mode " << static_cast<int>(v.mode);
+        }
+    }
+}
+
+TEST(arithmetic, zero_rate_is_rejected)
+{
+    EXPECT_EQ(ticks_to_ns(1, 0).error(), errc::invalid_argument);
+    EXPECT_EQ(ns_to_ticks(1, 0).error(), errc::invalid_argument);
+    EXPECT_EQ(compute_scale(0, 1, 1, 0).error(), errc::invalid_argument);
+}
+
+TEST(arithmetic, checked_and_saturating)
+{
+    EXPECT_EQ(checked_add(nanoseconds::max(), nanoseconds{1}).error(), errc::overflow);
+    EXPECT_EQ(checked_sub(nanoseconds::min(), nanoseconds{1}).error(), errc::overflow);
+    EXPECT_EQ(checked_add(nanoseconds{2}, nanoseconds{3}).value(), nanoseconds{5});
+    EXPECT_EQ(saturating_add(nanoseconds::max(), nanoseconds{1}), nanoseconds::max());
+    EXPECT_EQ(saturating_add(nanoseconds::min(), nanoseconds{-1}), nanoseconds::min());
+    EXPECT_EQ(to_nanoseconds(std::chrono::hours{1}).value(), nanoseconds{3'600'000'000'000});
+    EXPECT_EQ(to_nanoseconds(std::chrono::duration<int64_t>{INT64_MAX}).error(), errc::overflow);
+}
+
+TEST(arithmetic, div_round_all_modes_signed)
+{
+    EXPECT_EQ(div_round(7, 2, rounding::toward_zero), 3);
+    EXPECT_EQ(div_round(-7, 2, rounding::toward_zero), -3);
+    EXPECT_EQ(div_round(-7, 2, rounding::down), -4);
+    EXPECT_EQ(div_round(-7, 2, rounding::up), -3);
+    EXPECT_EQ(div_round(7, 2, rounding::up), 4);
+    EXPECT_EQ(div_round(7, 2, rounding::nearest), 4);
+    EXPECT_EQ(div_round(-7, 2, rounding::nearest), -4);
+    EXPECT_EQ(div_round(5, 3, rounding::nearest), 2);
+    EXPECT_EQ(div_round(4, 3, rounding::nearest), 1);
+    EXPECT_EQ(div_round(-4, 3, rounding::nearest), -1);
+    EXPECT_EQ(div_round(6, 3, rounding::up), 2);
+}
+
+TEST(arithmetic, counter_delta_wraps)
+{
+    const uint64_t m24 = counter_mask(24);
+    EXPECT_EQ(m24, 0xFF'FFFFU);
+    EXPECT_EQ(counter_delta(5, 0xFF'FFFE, m24), 7U);
+    EXPECT_EQ(counter_delta(0, 0, m24), 0U);
+    EXPECT_EQ(counter_mask(64), UINT64_MAX);
+    EXPECT_EQ(counter_delta(1, UINT64_MAX, UINT64_MAX), 2U);
+}
+
+// Property: for every input up to max_input the scaled result differs from the exact
+// conversion by at most the representational error of mult plus one unit of truncation.
+TEST(arithmetic, compute_scale_error_bound_property)
+{
+    std::mt19937_64 rng(0xC0FFEEU);
+    const uint64_t rates[] = {32'768U, 1'000'000U, 24'000'000U, 168'000'000U, 1'000'000'000U,
+                              3'000'000'000U, 19'200'000U};
+    for (const uint64_t hz : rates)
+    {
+        const uint64_t max_input = hz * 4U; // four seconds of ticks
+        const result<scale> sc = compute_scale(hz, k_ns_per_s, max_input, 500);
+        ASSERT_TRUE(sc.has_value()) << hz;
+        const scale s = sc.value();
+        ASSERT_LT(s.shift, 64U);
+        // Headroom: input * (mult + 500 ppm) + 2^shift fits in 64 bits.
+        const u128 worst = add(mul_64x64(max_input, s.mult + s.mult / 2000U + 1U),
+                               uint64_t{1} << s.shift);
+        ASSERT_EQ(worst.hi, 0U);
+        for (int i = 0; i < 20'000; ++i)
+        {
+            const uint64_t in = rng() % (max_input + 1U);
+            const uint64_t got = apply_scale(in, s.mult, s.shift, s.max_input);
+            const uint64_t exact = ticks_to_ns(in, hz).value();
+            // |mult/2^shift - 1e9/hz| <= 0.5 / 2^shift, so error <= in / 2^(shift+1) + 1.
+            const uint64_t bound = (in >> (s.shift + 1U)) + 1U;
+            const uint64_t err = got > exact ? got - exact : exact - got;
+            ASSERT_LE(err, bound) << "hz=" << hz << " in=" << in;
+        }
+        // The slow path beyond max_input agrees with the 128-bit product.
+        const uint64_t big = max_input * 1000U;
+        EXPECT_EQ(apply_scale(big, s.mult, s.shift, s.max_input),
+                  mul_shr_sat(big, s.mult, s.shift));
+    }
+}
+
+TEST(arithmetic, compute_scale_rejects_impossible_range)
+{
+    EXPECT_EQ(compute_scale(1, k_ns_per_s, UINT64_MAX, 500).error(), errc::out_of_range);
+}
+
+} // namespace
+} // namespace chronos::core

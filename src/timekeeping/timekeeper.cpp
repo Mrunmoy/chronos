@@ -1,0 +1,499 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+
+#include "chronos/timekeeping/timekeeper.hpp"
+
+#include "chronos/core/arithmetic.hpp"
+#include "chronos/core/u128.hpp"
+
+namespace chronos::timekeeping
+{
+
+// ── file-local ──────────────────────────────────────────────────
+
+namespace
+{
+
+constexpr int64_t k_ppb_denominator = 1'000'000'000;
+
+[[nodiscard]] uint64_t frac_mask(uint32_t shift) noexcept
+{
+    return (shift == 0U) ? 0U : ((uint64_t{1} << shift) - 1U);
+}
+
+// raw_mult adjusted by a (ppb << 16) frequency offset, rounded to nearest.
+[[nodiscard]] uint64_t adjusted_mult(uint64_t raw_mult, int64_t scaled_ppb) noexcept
+{
+    if (scaled_ppb == 0)
+    {
+        return raw_mult;
+    }
+    const uint64_t magnitude =
+        (scaled_ppb < 0) ? static_cast<uint64_t>(-scaled_ppb) : static_cast<uint64_t>(scaled_ppb);
+    const uint64_t denom = static_cast<uint64_t>(k_ppb_denominator) * frequency_offset::k_scale;
+    uint64_t rem = 0;
+    bool overflowed = false;
+    uint64_t delta = core::mul_div(raw_mult, magnitude, denom, rem, overflowed);
+    if (rem >= denom - rem)
+    {
+        ++delta;
+    }
+    return (scaled_ppb < 0) ? raw_mult - delta : raw_mult + delta;
+}
+
+} // namespace
+
+// ── construction ────────────────────────────────────────────────
+
+timekeeper::timekeeper(const clocksource::clocksource& source, core::lock_interface& writer_lock,
+                       const timekeeper_config& config) noexcept
+    : m_source(source)
+    , m_lock(writer_lock)
+    , m_config(config)
+{
+}
+
+errc timekeeper::init() noexcept
+{
+    const clocksource::clocksource_info& info = m_source.info();
+    if (info.frequency_hz == 0U || info.width_bits == 0U || info.width_bits > 64U ||
+        m_config.max_update_interval <= nanoseconds::zero() ||
+        m_config.max_frequency_adjust_ppm > 100'000U)
+    {
+        return errc::invalid_argument;
+    }
+    if (m_config.max_update_interval >= info.max_observation_interval())
+    {
+        return errc::invalid_argument;
+    }
+
+    // Fast path covers twice the promised update interval so a late update stays exact.
+    const auto interval_ticks = core::ns_to_ticks(
+        static_cast<uint64_t>(m_config.max_update_interval.count()), info.frequency_hz);
+    if (!interval_ticks)
+    {
+        return errc::invalid_argument;
+    }
+    const uint64_t max_input = (interval_ticks.value() > UINT64_MAX / 2U)
+                                   ? UINT64_MAX
+                                   : interval_ticks.value() * 2U;
+    const auto sc = core::compute_scale(info.frequency_hz, core::k_ns_per_s, max_input,
+                                        m_config.max_frequency_adjust_ppm);
+    if (!sc)
+    {
+        return sc.error();
+    }
+
+    core::scoped_lock guard(m_lock);
+    m_shadow = state{};
+    m_shadow.mask = info.mask();
+    m_shadow.cycle_last = m_source.read() & m_shadow.mask;
+    m_shadow.mult = sc.value().mult;
+    m_shadow.raw_mult = sc.value().mult;
+    m_shadow.shift = sc.value().shift;
+    m_shadow.max_delta = sc.value().max_input;
+    m_shadow.quality = clock_quality{};
+    m_shadow.boottime_complete = true;
+    m_stats = timekeeper_stats{};
+    publish();
+    return errc::ok;
+}
+
+// ── readers ─────────────────────────────────────────────────────
+
+int64_t timekeeper::project(int64_t base, uint64_t frac, uint64_t delta, uint64_t mult,
+                            uint32_t shift, uint64_t max_delta) noexcept
+{
+    if (delta <= max_delta) [[likely]]
+    {
+        return base + static_cast<int64_t>((delta * mult + frac) >> shift);
+    }
+    const core::u128 wide = core::add(core::mul_64x64(delta, mult), frac);
+    const core::u128 ns = core::shr(wide, shift);
+    if (ns.hi != 0U || ns.lo > static_cast<uint64_t>(INT64_MAX - base))
+    {
+        return INT64_MAX;
+    }
+    return base + static_cast<int64_t>(ns.lo);
+}
+
+timekeeper::reading timekeeper::reading_from(const state& s, uint64_t now) const noexcept
+{
+    // While suspended the counter may keep running; monotonic stays frozen.
+    const uint64_t delta = s.suspended ? 0U : core::counter_delta(now, s.cycle_last, s.mask);
+    reading r{};
+    r.mono = project(s.mono_ns, s.mono_frac, delta, s.mult, s.shift, s.max_delta);
+    r.raw = project(s.raw_ns, s.raw_frac, delta, s.raw_mult, s.shift, s.max_delta);
+    r.offs_real = s.offs_real;
+    r.offs_boot = s.offs_boot;
+    r.quality = s.quality;
+    return r;
+}
+
+timekeeper::reading timekeeper::read_snapshot() const noexcept
+{
+    for (;;)
+    {
+        const uint32_t seq = m_published.read_begin();
+        const state s = m_published.load();
+        // The counter is read inside the section: an update that accumulated past this
+        // reading forces a retry, which is what keeps monotonic non-decreasing.
+        const uint64_t now = m_source.read();
+        if (m_published.read_valid(seq))
+        {
+            return reading_from(s, now);
+        }
+    }
+}
+
+bool timekeeper::try_read_snapshot(reading& out, uint32_t attempts) const noexcept
+{
+    for (uint32_t i = 0; i < attempts; ++i)
+    {
+        const uint32_t seq = m_published.sequence();
+        if ((seq & 1U) != 0U)
+        {
+            continue;
+        }
+        const state s = m_published.load();
+        const uint64_t now = m_source.read();
+        if (m_published.read_valid(seq))
+        {
+            out = reading_from(s, now);
+            return true;
+        }
+    }
+    return false;
+}
+
+result<nanoseconds> timekeeper::select(const reading& r, clock_id id) noexcept
+{
+    switch (id)
+    {
+    case clock_id::raw_monotonic: return nanoseconds{r.raw};
+    case clock_id::monotonic: return nanoseconds{r.mono};
+    case clock_id::boottime: return nanoseconds{r.mono + r.offs_boot};
+    case clock_id::realtime: return nanoseconds{r.mono + r.offs_real};
+    case clock_id::tai:
+        if (!r.quality.tai_offset_valid)
+        {
+            return errc::unsynchronised;
+        }
+        return nanoseconds{r.mono + r.offs_real + int64_t{r.quality.tai_offset_s} * 1'000'000'000};
+    }
+    return errc::invalid_argument;
+}
+
+raw_monotonic_time timekeeper::raw_monotonic_now() const noexcept
+{
+    return raw_monotonic_time{nanoseconds{read_snapshot().raw}};
+}
+
+monotonic_time timekeeper::monotonic_now() const noexcept
+{
+    return monotonic_time{nanoseconds{read_snapshot().mono}};
+}
+
+boottime_time timekeeper::boottime_now() const noexcept
+{
+    const reading r = read_snapshot();
+    return boottime_time{nanoseconds{r.mono + r.offs_boot}};
+}
+
+realtime_time timekeeper::realtime_now() const noexcept
+{
+    const reading r = read_snapshot();
+    return realtime_time{nanoseconds{r.mono + r.offs_real}};
+}
+
+result<tai_time> timekeeper::tai_now() const noexcept
+{
+    const result<nanoseconds> ns = select(read_snapshot(), clock_id::tai);
+    if (!ns)
+    {
+        return ns.error();
+    }
+    return tai_time{ns.value()};
+}
+
+result<nanoseconds> timekeeper::now(clock_id id) const noexcept
+{
+    return select(read_snapshot(), id);
+}
+
+result<nanoseconds> timekeeper::try_now(clock_id id, uint32_t attempts) const noexcept
+{
+    reading r{};
+    if (!try_read_snapshot(r, attempts))
+    {
+        return errc::retry;
+    }
+    return select(r, id);
+}
+
+realtime_time timekeeper::to_realtime(monotonic_time t) const noexcept
+{
+    const state s = m_published.read();
+    return realtime_time{t.time_since_epoch() + nanoseconds{s.offs_real}};
+}
+
+clock_quality timekeeper::quality() const noexcept
+{
+    return m_published.read().quality;
+}
+
+frequency_offset timekeeper::frequency() const noexcept
+{
+    return frequency_offset{m_published.read().freq_scaled_ppb};
+}
+
+nanoseconds timekeeper::resolution() const noexcept
+{
+    return m_source.info().resolution();
+}
+
+bool timekeeper::boottime_includes_suspend() const noexcept
+{
+    return m_published.read().boottime_complete;
+}
+
+uint32_t timekeeper::realtime_generation() const noexcept
+{
+    return m_published.read().realtime_generation;
+}
+
+tick_deadline timekeeper::ticks_for(monotonic_time t) const noexcept
+{
+    const state s = m_published.read();
+    const uint64_t limit = (s.max_delta < s.mask) ? s.max_delta : s.mask;
+    const int64_t target = t.time_since_epoch().count() - s.mono_ns;
+    if (target <= 0)
+    {
+        return tick_deadline{ticks{s.cycle_last}, false};
+    }
+    // Smallest delta with (delta * mult + frac) >> shift >= target.
+    core::u128 need = core::shl(core::u128{0, static_cast<uint64_t>(target)}, s.shift);
+    const uint64_t borrow = (need.lo < s.mono_frac) ? 1U : 0U;
+    need.lo -= s.mono_frac;
+    need.hi -= borrow;
+    uint64_t rem = 0;
+    const core::u128 q = core::div_128_64(need, s.mult, rem);
+    uint64_t delta = q.lo;
+    const bool too_far = q.hi != 0U || (rem != 0U && delta == UINT64_MAX);
+    if (!too_far && rem != 0U)
+    {
+        ++delta;
+    }
+    if (too_far || delta > limit)
+    {
+        return tick_deadline{ticks{(s.cycle_last + limit) & s.mask}, true};
+    }
+    return tick_deadline{ticks{(s.cycle_last + delta) & s.mask}, false};
+}
+
+// ── writers ─────────────────────────────────────────────────────
+
+void timekeeper::accumulate(state& s, uint64_t now) noexcept
+{
+    const uint64_t delta = core::counter_delta(now, s.cycle_last, s.mask);
+    if (delta > m_stats.max_update_delta_ticks)
+    {
+        m_stats.max_update_delta_ticks = delta;
+    }
+    if (delta > s.max_delta / 2U)
+    {
+        ++m_stats.late_updates;
+    }
+    const uint64_t fmask = frac_mask(s.shift);
+
+    const core::u128 mono = core::add(core::mul_64x64(delta, s.mult), s.mono_frac);
+    s.mono_ns += static_cast<int64_t>(core::shr(mono, s.shift).lo);
+    s.mono_frac = mono.lo & fmask;
+
+    const core::u128 raw = core::add(core::mul_64x64(delta, s.raw_mult), s.raw_frac);
+    s.raw_ns += static_cast<int64_t>(core::shr(raw, s.shift).lo);
+    s.raw_frac = raw.lo & fmask;
+
+    s.cycle_last = now;
+}
+
+uint64_t timekeeper::begin_write() noexcept
+{
+    m_published.write_begin();
+    return m_source.read() & m_shadow.mask;
+}
+
+void timekeeper::end_write() noexcept
+{
+    m_published.write_end(m_shadow);
+}
+
+void timekeeper::publish() noexcept
+{
+    m_published.write(m_shadow);
+}
+
+void timekeeper::update() noexcept
+{
+    core::scoped_lock guard(m_lock);
+    const uint64_t now = begin_write();
+    if (!m_shadow.suspended)
+    {
+        accumulate(m_shadow, now);
+    }
+    ++m_stats.updates;
+    end_write();
+}
+
+errc timekeeper::set_frequency(frequency_offset offset) noexcept
+{
+    const int64_t limit = int64_t{m_config.max_frequency_adjust_ppm} * 1000 * frequency_offset::k_scale;
+    if (offset.scaled_ppb > limit || offset.scaled_ppb < -limit)
+    {
+        return errc::out_of_range;
+    }
+    core::scoped_lock guard(m_lock);
+    const uint64_t now = begin_write();
+    if (!m_shadow.suspended)
+    {
+        accumulate(m_shadow, now);
+    }
+    m_shadow.freq_scaled_ppb = offset.scaled_ppb;
+    m_shadow.mult = adjusted_mult(m_shadow.raw_mult, offset.scaled_ppb);
+    ++m_stats.frequency_changes;
+    end_write();
+    return errc::ok;
+}
+
+errc timekeeper::step_realtime(nanoseconds delta) noexcept
+{
+    core::scoped_lock guard(m_lock);
+    const step_policy& p = m_config.realtime_steps;
+    const bool too_large = (delta > p.max_step) || (delta < -p.max_step);
+    if (m_shadow.realtime_set && ((delta < nanoseconds::zero() && !p.allow_backward) || too_large))
+    {
+        ++m_stats.rejected_steps;
+        return errc::rejected;
+    }
+    int64_t offs = 0;
+    if (core::add_overflows(m_shadow.offs_real, delta.count(), offs))
+    {
+        return errc::overflow;
+    }
+    m_shadow.offs_real = offs;
+    m_shadow.realtime_set = true;
+    ++m_shadow.realtime_generation;
+    ++m_stats.realtime_steps;
+    publish();
+    return errc::ok;
+}
+
+errc timekeeper::set_realtime(realtime_time t) noexcept
+{
+    nanoseconds delta{};
+    {
+        core::scoped_lock guard(m_lock);
+        const reading r = reading_from(m_shadow, m_source.read() & m_shadow.mask);
+        delta = t.time_since_epoch() - nanoseconds{r.mono + r.offs_real};
+    }
+    // Lock released: step_realtime re-acquires. A concurrent writer between the two sections
+    // changes only rate/quality, which shifts the result by at most the read latency.
+    return step_realtime(delta);
+}
+
+errc timekeeper::set_tai_offset(int16_t tai_minus_utc_s) noexcept
+{
+    if (tai_minus_utc_s < 0)
+    {
+        return errc::out_of_range;
+    }
+    core::scoped_lock guard(m_lock);
+    m_shadow.quality.tai_offset_s = tai_minus_utc_s;
+    m_shadow.quality.tai_offset_valid = true;
+    publish();
+    return errc::ok;
+}
+
+void timekeeper::set_quality(const clock_quality& q) noexcept
+{
+    core::scoped_lock guard(m_lock);
+    const bool tai_valid = m_shadow.quality.tai_offset_valid;
+    const int16_t tai = m_shadow.quality.tai_offset_s;
+    m_shadow.quality = q;
+    if (!q.tai_offset_valid && tai_valid)
+    {
+        m_shadow.quality.tai_offset_valid = true;
+        m_shadow.quality.tai_offset_s = tai;
+    }
+    publish();
+}
+
+void timekeeper::set_step_policy(const step_policy& p) noexcept
+{
+    core::scoped_lock guard(m_lock);
+    m_config.realtime_steps = p;
+}
+
+errc timekeeper::suspend() noexcept
+{
+    core::scoped_lock guard(m_lock);
+    if (m_shadow.suspended)
+    {
+        return errc::invalid_state;
+    }
+    const uint64_t now = begin_write();
+    accumulate(m_shadow, now);
+    m_suspend_cycle = now;
+    m_shadow.suspended = true;
+    end_write();
+    return errc::ok;
+}
+
+errc timekeeper::resume(const nanoseconds* slept) noexcept
+{
+    core::scoped_lock guard(m_lock);
+    if (!m_shadow.suspended)
+    {
+        return errc::invalid_state;
+    }
+    const uint64_t now = begin_write();
+    int64_t slept_ns = 0;
+    if (slept != nullptr && *slept >= nanoseconds::zero())
+    {
+        slept_ns = slept->count();
+    }
+    else if (clocksource::has_flag(m_source.info().flags,
+                                   clocksource::clocksource_flags::continues_in_suspend))
+    {
+        // Correct only if the suspend lasted less than one counter period; integrators with
+        // narrow counters and long suspends must pass the measured duration instead.
+        const uint64_t delta = core::counter_delta(now, m_suspend_cycle, m_shadow.mask);
+        slept_ns = project(0, 0, delta, m_shadow.raw_mult, m_shadow.shift, m_shadow.max_delta);
+    }
+    else
+    {
+        // Unknown sleep: boottime and realtime are both now behind by an unknown amount.
+        m_shadow.boottime_complete = false;
+        if (m_shadow.quality.state != sync_state::uninitialised)
+        {
+            m_shadow.quality.state = sync_state::unsynchronised;
+        }
+        m_shadow.quality.max_error = nanoseconds::max();
+        m_shadow.quality.est_error = nanoseconds::max();
+    }
+    m_shadow.offs_boot += slept_ns;
+    // The realtime offset is relative to monotonic, which excluded the suspend.
+    m_shadow.offs_real += slept_ns;
+    m_shadow.cycle_last = now;
+    m_shadow.suspended = false;
+    end_write();
+    return errc::ok;
+}
+
+timekeeper_stats timekeeper::stats() const noexcept
+{
+    core::scoped_lock guard(m_lock);
+    return m_stats;
+}
+
+} // namespace chronos::timekeeping
