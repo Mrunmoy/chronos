@@ -207,6 +207,25 @@ TEST(timekeeper, source_frequency_change_rejects_rate_that_breaks_update_interva
     EXPECT_EQ(tk.resolution(), 1us);
 }
 
+TEST(timekeeper, late_update_threshold_allows_counter_frequency_tolerance)
+{
+    constexpr uint64_t hz = 24'000'000;
+    timekeeper_config cfg;
+    cfg.max_update_interval = 1s;
+    fixture_parts p(hz, 32, cfg);
+    p.counter.mutable_info().frequency_tolerance_ppm = 100;
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    for (int i = 0; i < 10; ++i)
+    {
+        p.counter.advance(hz + hz / 1'000'000U * 35U); // 1 s of a +35 ppm oscillator: on time
+        p.tk.update();
+    }
+    EXPECT_EQ(p.tk.stats().late_updates, 0U);
+    p.counter.advance(hz + hz / 1'000'000U * 150U); // beyond the 100 ppm tolerance: late
+    p.tk.update();
+    EXPECT_EQ(p.tk.stats().late_updates, 1U);
+}
+
 TEST(timekeeper, monotonic_never_decreases_under_random_adjustments_and_steps)
 {
     constexpr uint64_t hz = 32'768;

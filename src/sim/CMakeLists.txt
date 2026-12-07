@@ -7,6 +7,11 @@
 # in CHRONOS_MODULE_TARGETS, which keeps it out of the allocation/exception symbol audit.
 # Floating-point contraction is disabled so results are bit-identical on every architecture.
 
+# Host (and hosted cross, e.g. AArch64 Linux) only: needs __int128 and a full hosted runtime.
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    return()
+endif()
+
 add_library(chronos_sim STATIC
     engine.cpp
     random.cpp

@@ -66,8 +66,9 @@
 /// threads. Whether they may run in an ISR is decided by the lock: with an interrupt-masking
 /// lock, create/arm/cancel/destroy/status/next_deadline/pop_expired/collect_expired are
 /// ISR-safe; with a mutex none are. process_expired() runs arbitrary callbacks and must never
-/// be called from an ISR. peek_next_deadline() is a single atomic load and is safe anywhere,
-/// including the clockevent handler.
+/// be called from an ISR. peek_next_deadline() takes no lock (seqlock read): it is safe from any
+/// thread or core, and from an ISR (including the clockevent handler) whenever that ISR cannot
+/// preempt a queue writer on the same core, which holds when the writer lock masks interrupts.
 ///
 /// ## Intended POSIX mapping (compat workstream)
 /// * timer_create(clock, sigevent)        -> create({callback, context, policy=coalesce})
@@ -88,11 +89,11 @@
 
 #include "chronos/core/error.hpp"
 #include "chronos/core/lock.hpp"
+#include "chronos/core/seqlock.hpp"
 #include "chronos/core/time.hpp"
 #include "chronos/timers/timer_index.hpp"
 
 #include <array>
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -399,7 +400,8 @@ private:
     uint32_t m_realtime_armed{0};
     bool m_dispatching{false};
     timer_stats m_stats{};
-    std::atomic<int64_t> m_next_deadline{k_no_deadline};
+    // Seqlock words rather than std::atomic<int64_t>: 64-bit atomics are libcalls on 32-bit cores.
+    core::seqlock<int64_t> m_next_deadline{k_no_deadline};
 };
 
 extern template class basic_timer_queue<heap_index>;

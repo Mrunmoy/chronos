@@ -66,7 +66,8 @@ struct timekeeper_stats
     uint64_t realtime_steps{0};
     uint64_t rejected_steps{0};
     uint64_t max_update_delta_ticks{0}; ///< Largest observed counter delta between updates.
-    uint64_t late_updates{0};           ///< Updates whose delta exceeded the configured interval.
+    uint64_t late_updates{0}; ///< Updates later than max_update_interval at the counter's fastest
+                              ///< tolerated rate (nominal + frequency_tolerance_ppm).
 };
 
 class timekeeper final : public core::clock_reader
@@ -197,6 +198,7 @@ private:
     {
         uint64_t mult;
         uint64_t max_delta;
+        uint64_t late_ticks; ///< Counter delta that marks an update as late.
         uint32_t shift;
     };
 
@@ -218,7 +220,10 @@ private:
     core::lock_interface& m_lock;
     timekeeper_config m_config;
     uint64_t m_suspend_cycle{0};
-    std::atomic<uint64_t> m_frequency_hz{0}; ///< Nominal counter rate (set_source_frequency).
+    uint64_t m_late_ticks{0};
+    // One tick in ns, rounded up (at most 1e9 for a 1 Hz counter). 32-bit so it is lock-free on
+    // every target, including Cortex-M without 64-bit atomics.
+    std::atomic<uint32_t> m_resolution_ns{0};
     state m_shadow{};
     clock_quality m_quality_shadow{};
     timekeeper_stats m_stats{};

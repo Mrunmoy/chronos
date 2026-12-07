@@ -39,10 +39,36 @@ if(CHRONOS_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 if(CHRONOS_BUILD_EXAMPLES)
+    # Cross-built examples register QEMU tests even when host unit tests are off.
+    if(CMAKE_CROSSCOMPILING)
+        enable_testing()
+    endif()
     add_subdirectory(examples)
 endif()
 if(CHRONOS_BUILD_FUZZ)
     add_subdirectory(fuzz)
+endif()
+
+# Bare-metal builds audit every library archive as part of the build (host builds do it in the
+# symbol_audit test), so allocation, exceptions, RTTI or libatomic calls fail every ARM preset.
+if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    get_property(_chronos_targets GLOBAL PROPERTY CHRONOS_MODULE_TARGETS)
+    set(_chronos_archives "")
+    foreach(_t IN LISTS _chronos_targets)
+        get_target_property(_type ${_t} TYPE)
+        if(_type STREQUAL "STATIC_LIBRARY")
+            list(APPEND _chronos_archives "$<TARGET_FILE:${_t}>")
+        endif()
+    endforeach()
+    if(Python3_Interpreter_FOUND AND _chronos_archives)
+        add_custom_target(chronos_target_symbol_audit ALL
+            COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/audit/check_symbols.py"
+                    --nm "${CMAKE_NM}" ${_chronos_archives}
+            COMMENT "Auditing Chronos archives for allocation, exceptions, RTTI and libatomic calls"
+            VERBATIM)
+        add_dependencies(chronos_target_symbol_audit ${_chronos_targets})
+    endif()
 endif()
 
 include(chronos_install)
