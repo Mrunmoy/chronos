@@ -145,6 +145,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Allocation / exception / RTTI / libatomic symbol audit (host and bare-metal) | implemented+verified | Covers archives and a probe that includes every public header plus listed template instantiations, on host and bare-metal builds. Modules declared `HOSTED` (simulator, Linux adapter) are exempt. |
 | Installable package, `find_package(chronos [COMPONENTS <module>...])` | implemented+verified | Components are the exported `chronos::<module>` targets of the installed profile. |
 | Deterministic simulator (`chronos::sim`) | implemented+verified | Host-only test infrastructure (allocates, uses `std::function`). |
-| Stress runs, host benchmarks, ARM size report, CI workflows | implemented | CI workflows validated locally (actionlint, every job command run); not yet executed on GitHub. Host benchmark figures only; no target timing, stack or interrupt-latency measurements. |
+| Stress runs, host benchmarks, ARM size report, CI workflows | implemented | CI workflows validated locally (actionlint, every job command run); not yet executed on GitHub. Host benchmarks; ARM size_report includes cortex-a9 archives and vexpress firmware (~9.3 KiB text). No silicon interrupt-latency/stack watermarks yet. |
+| Security / trust-model documentation | implemented | `docs/SECURITY.md` — boundaries, incorrect-time impact, non-goals. Not a third-party audit. |
 | Spec acquisition (`tools/specs/fetch.py`, pinned manifest) | implemented | Paywalled standards recorded as not acquired. |
 | Nix development shells | implemented | Optional. |

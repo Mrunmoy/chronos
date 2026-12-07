@@ -173,20 +173,17 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
    platforms; blockers. Source it from `docs/CAPABILITIES.md`, `docs/VALIDATION.md` and
    `docs/TRACEABILITY.md`.
 3. **Zephyr adapter (§21).**
-   - Not started. The only blocker is missing tools: dtc, west, and Python packages such as
-     pyelftools.
-   - §29 says software dependency blockers must be resolved, so install them via apt and pip and
-     validate on `native_sim`.
-   - The reference revision is in the manifest (`impl-zephyr` v4.5.0).
+   - Done on `local/integration`: EXTRA_ZEPHYR_MODULES adapter + `native_sim/native/64` smoke
+     (`tools/ci/run_zephyr_native_sim.sh`). Manifest still cites upstream 4.5.0; validated against
+     NCS/Zephyr 4.2.99 host toolchain.
 4. **Cortex-A (§21).**
-   - Cortex-A9 builds but is never executed. Run it under QEMU (for example `vexpress-a9` or
-     `realview`).
-   - Build the Cortex-A microkernel pattern: separate kernel monotonic time, kernel deadlines,
-     user-space sync policy and protocol services. Do not modify Elysium.
+   - Done for bring-up: vexpress-a9 QEMU runs global/private timer, GIC PPI IRQ via VBAR,
+     timekeeper with VFP enable + cpsr_irq_lock.
+   - Still open: Cortex-A microkernel pattern (kernel monotonic vs user sync/protocol); do not
+     modify Elysium.
 5. **Security and adversarial review (§23, §25, §27).**
-   - Write a security review document covering the trust model and what incorrect time means for
-     TLS, logging and scheduling.
-   - Get an independent adversarial review of the ntp, ptp, gnss and compat code.
+   - Trust-model doc: `docs/SECURITY.md` (in-tree).
+   - Still open: independent adversarial review of ntp, ptp, gnss and compat.
 6. **Target performance (§24).**
    - On QEMU or target: cycle counts and footprint per module. `tools/ci/size_report.py` exists.
    - Stack measurement and interrupt latency. No hard real-time claims from emulation.
