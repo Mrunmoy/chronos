@@ -12,7 +12,7 @@ endif()
 find_program(CHRONOS_QEMU_SYSTEM_ARM qemu-system-arm)
 
 add_executable(cortex_a_qemu startup.c main.cpp)
-target_link_libraries(cortex_a_qemu PRIVATE chronos::core)
+target_link_libraries(cortex_a_qemu PRIVATE chronos::core chronos::adapter_cortex_a9)
 target_compile_options(cortex_a_qemu PRIVATE -Wall -Wextra -Werror)
 target_compile_options(cortex_a_qemu PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
 target_link_options(cortex_a_qemu PRIVATE

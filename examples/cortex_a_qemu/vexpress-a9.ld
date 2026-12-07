@@ -15,11 +15,28 @@ SECTIONS
         KEEP(*(.text.boot))
         *(.text*)
         *(.rodata*)
+        KEEP(*(.init))
+        KEEP(*(.fini))
         . = ALIGN(8);
     } > RAM
 
     .ARM.exidx : {
         *(.ARM.exidx*)
+    } > RAM
+
+    /* C++ dynamic initialisers (newlib __libc_init_array). */
+    .init_array : {
+        . = ALIGN(4);
+        __preinit_array_start = .;
+        KEEP(*(.preinit_array))
+        __preinit_array_end = .;
+        __init_array_start = .;
+        KEEP(*(SORT(.init_array.*)))
+        KEEP(*(.init_array))
+        __init_array_end = .;
+        __fini_array_start = .;
+        KEEP(*(.fini_array))
+        __fini_array_end = .;
     } > RAM
 
     .data : {
@@ -41,6 +58,6 @@ SECTIONS
 
     . = ALIGN(16);
     __stack_bottom__ = .;
-    . = . + 16K;
+    . = . + 64K;
     __stack_top__ = .;
 }
