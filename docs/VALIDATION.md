@@ -12,7 +12,7 @@ target latency guarantees.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `.github/workflows/ci.yml` | push, pull request, manual | one job per preset (`tools/ci/run_preset.sh <preset>`): host-debug, clang-debug, asan, tsan, coverage, aarch64-linux, arm-cortex-m0plus, arm-cortex-m4, arm-cortex-m7, arm-cortex-a9, arm-qemu-mps2; fuzz smoke (`tools/ci/fuzz_smoke.sh 60`) |
+| `.github/workflows/ci.yml` | push, pull request, manual | one job per preset (`tools/ci/run_preset.sh <preset>`): host-debug, clang-debug, asan, tsan, coverage, aarch64-linux, arm-cortex-m0plus, arm-cortex-m4, arm-cortex-m7, arm-cortex-a9, arm-qemu-mps2, arm-qemu-mps2-m3, arm-qemu-mps2-m7, arm-qemu-microbit; fuzz smoke (`tools/ci/fuzz_smoke.sh 60`) |
 | `.github/workflows/extended.yml` | weekly, manual | stress (`run_preset.sh stress`), benchmarks (`tools/ci/run_benchmarks.sh`), integration (RTOS simulator ports and daemon interop, `run_preset.sh integration` as root) |
 | `.github/workflows/nix.yml` | manual only, failure allowed | host-debug inside `nix develop` |
 
@@ -24,20 +24,25 @@ report to the job summary; the coverage job uploads an HTML report.
 
 | Preset | What runs | Notes |
 |---|---|---|
-| `host-debug` | all unit, property, audit, package, compile-fail tests; QEMU Cortex-M firmware (mps2-an385/an386/an500, microbit); portable example | Default gate. GCC. |
+| `host-debug` | every registered test except label `stress`: unit (label `unit`, `ctest -L unit`), audit, package, compile-fail; host-side QEMU Cortex-M firmware builds (mps2-an385/an386/an500, microbit); portable example | Default gate. GCC. |
 | `clang-debug` | same with Clang | |
 | `asan` | same under ASan + UBSan (`-fno-sanitize-recover=all`), plus the optional floating-point servo (`CHRONOS_DISCIPLINE_FLOAT`) | Package-consumer tests are skipped in sanitizer builds. |
 | `tsan` | same under TSan | Concurrency tests: `seqlock.*`, `timekeeper_concurrency.*`, `timer_concurrency.*`, `compat_concurrency.*`, `pthread_lock.*`. |
 | `coverage` | GCC `--coverage`; `run_preset.sh` writes `build/coverage/report/` with gcovr (library sources under `src/`, tests excluded) | |
 | `aarch64-linux` | full test suite cross-compiled, executed under `qemu-aarch64` | User-mode emulation, not hardware. |
-| `arm-cortex-m0plus`, `-m4`, `-m7`, `-a9` | library archives (MinSizeRel) built with `-Werror`; every archive audited at build time | No execution. |
-| `arm-qemu-mps2` | Cortex-M4F firmware under `qemu-system-arm` (MPS2-AN386): `qemu_std_chrono` (newlib), `qemu_std_chrono_picolibc`, `portable_clock_qemu` | Acceptance demo, see below. |
+| `arm-cortex-m0plus`, `-m3`, `-m4`, `-m7`, `-a9` | library archives (MinSizeRel) built with `-Werror`; every archive and the header-template probe audited at build time | No execution. `arm-cortex-m3` is the base of `arm-qemu-mps2-m3` and has no CI job of its own. |
+| `arm-qemu-mps2` | Cortex-M4F firmware under `qemu-system-arm` (MPS2-AN386): `qemu_std_chrono` (newlib), `qemu_std_chrono_picolibc`, `portable_clock_qemu`, `cortex_m_qemu` | Acceptance demo, see below. |
+| `arm-qemu-mps2-m3` | `cortex_m_qemu` built for Cortex-M3 (soft float), run on MPS2-AN385 | The std-library demos and `portable_clock` are built only for M4 and M7. |
+| `arm-qemu-mps2-m7` | `cortex_m_qemu`, `qemu_std_chrono`, `qemu_std_chrono_picolibc`, `portable_clock_qemu` built for Cortex-M7 (FPv5-D16), run on MPS2-AN500 | |
+| `arm-qemu-microbit` | `cortex_m_qemu` built for Cortex-M0+ (Armv6-M), run on QEMU `microbit` (a Cortex-M0) | |
 | `fuzz` | libFuzzer harnesses (Clang, ASan + UBSan) | Not a test preset; see Fuzzing. |
 | `stress` | tests labelled `stress` only (`ctest --preset stress`) | GCC RelWithDebInfo. |
 | `bench` | host benchmarks (no tests) | GCC Release. |
 | `integration` | labels `freertos`, `threadx`, `interop` | Needs root, the daemons and `tools/ci/fetch_rtos_sources.sh`. |
 
-Every test preset except `stress` and `integration` excludes the `stress` label. `host-release`
+Every test preset except `stress` and `integration` excludes the `stress` label. Interop tests
+(label `interop`, registered with `NO_UNIT_LABEL`) exist only with `CHRONOS_INTEROP_TESTS=ON`,
+which only the `integration` preset sets. `host-release`
 and `clang-release` exist but are not in CI: GCC 13 at `-O3` reports a `-Wnull-dereference`
 warning (an error with `CHRONOS_WERROR`) in `src/ptp/tests/test_message.cpp`.
 
@@ -68,14 +73,16 @@ Generated vectors are committed next to the tests that use them.
 `ctest -L audit` (every host preset) runs `tools/audit/check_symbols.py` over every module
 archive and a probe object that includes every public header and the explicit template
 instantiations in `tests/symbol_audit/`. Bare-metal presets run the same audit on every archive
-as part of the build. It fails on heap functions, `operator new/delete`, exception runtime,
+and on the same header-template probe as part of the build. It fails on heap functions, `operator new/delete`, exception runtime,
 `__dynamic_cast`, typeinfo, static-destructor registration, emitted RTTI and libatomic calls.
-`src/sim` and the Linux adapter are host test infrastructure and are not audited.
+Modules declared `HOSTED` in `chronos_add_module` (`src/sim`, the Linux adapter) are host test
+infrastructure and are not audited; `HOST_ONLY` modules are not built for bare metal.
 
 ## Package consumer
 
 `ctest -L package` installs the build into a scratch prefix and builds and runs
-`tools/package_consumer` with `find_package(chronos REQUIRED)`.
+`tools/package_consumer` with `find_package(chronos REQUIRED COMPONENTS timekeeping timers
+timers_tickless)`; each component is an exported `chronos::<module>` target.
 
 ## Deployment profiles
 
@@ -103,11 +110,16 @@ randomised model tests `timer_model.*`), discipline reference-management transit
 ## Cross and emulated execution
 
 - **AArch64 Linux**: preset `aarch64-linux`; the whole suite runs under `qemu-aarch64`.
-- **Cortex-M firmware (host presets)**: `examples/cortex_m_qemu` builds firmware for
-  mps2-an385 (M3), mps2-an386 (M4), mps2-an500 (M7) and microbit (M0) and runs it in
-  `qemu-system-arm` with `-icount`: the timekeeper on SysTick (overflow-extended and
-  RTOS-tick configurations) updated from a CMSDK timer interrupt via `compare_clockevent`,
-  checked against an independent free-running timer.
+- **Cortex-M firmware**: `examples/cortex_m_qemu` (board kits in
+  `src/adapters/cortex_m/board`) runs on mps2-an385 (M3), mps2-an386 (M4), mps2-an500 (M7) and
+  microbit (M0), in the presets `arm-qemu-mps2-m3`, `arm-qemu-mps2`, `arm-qemu-mps2-m7` and
+  `arm-qemu-microbit`. Host presets also build and run it for M3, M7 and M0 through nested
+  cross builds (`qemu_cortex_m_build_*`). Each run uses `qemu-system-arm` with `-icount`: on
+  MPS2 the timekeeper on SysTick (overflow-extended and RTOS-tick configurations) is updated
+  from a CMSDK timer interrupt via `compare_clockevent` and checked against an independent
+  free-running timer; the micro:bit firmware (`main_microbit.cpp`, Armv6-M) runs the
+  timekeeper on SysTick with the update in the SysTick exception under PRIMASK, readers
+  preempted continuously, checked against the nRF51 TIMER0 within 10 µs + 250 ppm.
 - **Std-library acceptance demo** (preset `arm-qemu-mps2`): `examples/qemu_std_chrono` reads time
   only through `std::chrono::steady_clock`, `system_clock`, `std::time`, `clock_gettime`,
   `clock_settime`, `clock_getres`, `nanosleep` and `std::this_thread::sleep_for`, while the
@@ -164,7 +176,7 @@ made. Stress runs above are accelerated simulation and do not substitute for it.
   `src/timekeeping/bench` (timekeeper on the host counter). Method: median and p99 of per-batch
   means (`bench/bench_harness.hpp`). Host figures only; no target timing has been measured.
 - `tools/ci/size_report.py [build-dir ...]` prints text/data/bss per module archive for the ARM
-  builds and the linked firmware images of `arm-qemu-mps2`. Archive figures are upper bounds:
+  builds and the linked firmware images of the `arm-qemu-*` presets. Archive figures are upper bounds:
   firmware links only the sections it uses.
 
 ## Specification references

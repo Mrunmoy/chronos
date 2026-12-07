@@ -14,7 +14,8 @@ evidence is produced is in `docs/VALIDATION.md`.
 
 Validated with GCC 13.3 and Clang 18.1 on x86-64 Ubuntu 24.04; presets `host-debug`,
 `clang-debug`, `asan`, `tsan`, `coverage`, `aarch64-linux` (qemu-aarch64 8.2), the four
-`arm-cortex-*` builds, `arm-qemu-mps2` (qemu-system-arm 8.2), `fuzz`, `stress`, `integration`.
+`arm-cortex-*` builds, `arm-qemu-mps2`, `arm-qemu-mps2-m3`, `arm-qemu-mps2-m7`,
+`arm-qemu-microbit` (qemu-system-arm 8.2), `fuzz`, `stress`, `integration`.
 All execution evidence is from host, emulator or RTOS simulator ports; nothing has run on
 physical hardware.
 
@@ -55,7 +56,6 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Heap, hierarchical wheel and sorted-list indices | implemented+verified | Heap is the default (benchmarks). List is O(n) insert. Arming a deadline before the wheel's current base costs ~100× a normal wheel insert on the host benchmark. |
 | Tickless glue: clockevent programming (never early, clamped to device range), ISR wake-up flag, service loop | implemented+verified | Simulated clockevent with latency, jitter and lost interrupts. A lost interrupt is recovered only by a later wake-up the integrator provides. |
 | Lateness statistics | implemented | |
-| POSIX `timer_create`/`timer_settime` C API | unsupported | The mapping is documented in `timer_queue.hpp`; no C wrapper exists. |
 
 ## Calendar (`chronos::calendar`)
 
@@ -70,7 +70,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 
 | Capability | Status | Limits |
 |---|---|---|
-| `time_observation`, `observation_sink`, `datagram_transport` contracts; transport contract suite | contract / implemented+verified | Contract suite runs against the simulator and the Linux UDP transport. |
+| `time_observation`, `observation_sink`, `datagram_transport` contracts; transport contract suite | contract / implemented+verified | Contract suite runs against the simulator and the Linux UDP transport. `time_observation::delay` is diagnostic only and protocol-specific (NTP round-trip delay, PTP mean one-way path delay); it is not comparable across protocols and error bounds come from `uncertainty`. An unknown error is `sync::k_unknown_error`. |
 | Discipline engine: validation, outlier filter, interval intersection, selection, fixed-point PI servo with acquisition fit, slewer, step policy (never / initial / always), panic threshold | implemented+verified | Servo and slewer match an independent Python model bit for bit; closed-loop scenarios; 7-day stress with temperature drift. |
 | Holdover with growing error bound; honest `clock_quality` (state, trust, max/est error) | implemented+verified | Stress checks the published `max_error` against the true error every simulated second. |
 | Temperature compensation (injected sensor and model), calibration export/import | implemented | |
@@ -115,6 +115,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 |---|---|---|
 | Native C API: `chronos_clock_gettime/getres/settime`, `chronos_gettimeofday`, `chronos_time`, `chronos_nanosleep`, `chronos_clock_nanosleep` over a registered provider | implemented+verified | TSan registration/settime races. ENOSYS when nothing is registered; never falls back to host time. |
 | Standard-mode hooks for arm-none-eabi newlib and picolibc: `time`, `gettimeofday`, `clock_gettime/getres/settime`, `nanosleep`, `clock_nanosleep`, `sleep`, `usleep`; `std::chrono::steady_clock::now` via `--wrap` | implemented+verified | QEMU MPS2-AN386 acceptance demo: values follow a controlled Chronos clock across realtime steps and frequency changes; link map checked. GCC 13.2 Arm libstdc++ only. |
+| POSIX timers as a native C API: `chronos_timer_create/settime/gettime/getoverrun/delete` (`compat/posix_timer.h`) over a bounded pool (`static_posix_timer_pool`, `register_posix_timer_pool`) | implemented | CLOCK_MONOTONIC and CLOCK_REALTIME only. No signals: notification is `CHRONOS_SIGEV_NONE` or `CHRONOS_SIGEV_CALLBACK`, called synchronously from the context that dispatches the pool's timer queue, never from an interrupt. Periodic timers coalesce missed periods into the overrun count. Unit tests only. |
 | Hybrid mode (native and standard calls share one provider) | implemented | |
 | Host Linux libc override | unsupported | By design (CHR-CMP-005). |
 
@@ -127,7 +128,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | AArch64 generic timer clocksource/clockevent | implemented | EL0 counter read drives a timekeeper under qemu-aarch64 (user mode); the virtual-timer compare path is tested only with injected registers. |
 | Cortex-M SysTick (overflow-extended and RTOS-tick), PRIMASK/BASEPRI locks, compare-timer clockevent (CMSDK binding) | implemented+verified | QEMU mps2-an385/an386/an500 and microbit firmware. |
 | Cortex-M DWT cycle-counter clocksource | implemented | Host logic test only; QEMU does not model CYCCNT. |
-| Cortex-M0+/M4/M7, Cortex-A9 bare-metal library builds | implemented | Built and audited; Cortex-A9 not executed. Sizes: `tools/ci/size_report.py`. |
+| Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented | Built and audited; M0+/M3/M4/M7 firmware runs under QEMU (see the SysTick row); Cortex-A9 not executed. Sizes: `tools/ci/size_report.py`. |
 | FreeRTOS: critical-section/ISR/mutex locks, tick clocksource, tick-hook and tickless-idle driver | implemented+verified | FreeRTOS POSIX simulator port only. |
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
 | Zephyr, MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. |
@@ -138,8 +139,8 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Capability | Status | Limits |
 |---|---|---|
 | Profiles minimal / standalone / networked / precision / full; per-module options with dependency closure | implemented | Profile presets exist; not exercised in CI. |
-| Allocation / exception / RTTI / libatomic symbol audit (host and bare-metal) | implemented+verified | Covers archives and listed template instantiations. |
-| Installable package, `find_package(chronos)` | implemented+verified | |
+| Allocation / exception / RTTI / libatomic symbol audit (host and bare-metal) | implemented+verified | Covers archives and a probe that includes every public header plus listed template instantiations, on host and bare-metal builds. Modules declared `HOSTED` (simulator, Linux adapter) are exempt. |
+| Installable package, `find_package(chronos [COMPONENTS <module>...])` | implemented+verified | Components are the exported `chronos::<module>` targets of the installed profile. |
 | Deterministic simulator (`chronos::sim`) | implemented+verified | Host-only test infrastructure (allocates, uses `std::function`). |
 | Stress runs, host benchmarks, ARM size report, CI workflows | implemented | CI workflows validated locally (actionlint, every job command run); not yet executed on GitHub. Host benchmark figures only; no target timing, stack or interrupt-latency measurements. |
 | Spec acquisition (`tools/specs/fetch.py`, pinned manifest) | implemented | Paywalled standards recorded as not acquired. |

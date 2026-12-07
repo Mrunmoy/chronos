@@ -115,7 +115,7 @@ driver-api/ptp.rst; ieee-1588-2019 and ieee-802.1as-2020 were not acquired.
 |---|---|---|---|---|
 | posix-2024 clock_getres/clock_gettime/clock_settime, posix-2017-gettimeofday, c-n3220 §7.29 time() | CHR-CMP-002, -006 | compat | test_posix_clock.cpp: posix_clock.*, posix_clock_ids.*, timekeeper_clock.*; test_registry.cpp: registry.*, registry_slot.*; test_compat_concurrency.cpp: compat_concurrency.* | tested |
 | posix-2024 nanosleep, clock_nanosleep | CHR-CMP-002, -003 | compat | test_sleep.cpp: posix_sleep.* | tested |
-| posix-2024 timer_create/timer_settime/timer_gettime/timer_delete | CHR-CMP-002 | timers | mapping documented in timer_queue.hpp | partial: no C API |
+| posix-2024 timer_create/timer_settime/timer_gettime/timer_getoverrun/timer_delete | CHR-CMP-002 | compat | test_posix_timer.cpp: posix_timer_test.*, posix_timer_unregistered.* | tested (restricted: no signal notification; CLOCK_MONOTONIC and CLOCK_REALTIME only) |
 | cpp-n4861 [time.clock.steady], [time.clock.system]; c-n2310 §7.27; newlib/picolibc hooks | CHR-CMP-001, -004, -008 | compat | examples/qemu_std_chrono: qemu_std_chrono, qemu_std_chrono_picolibc (preset arm-qemu-mps2); examples/portable_clock: portable_clock_host, portable_clock_qemu | tested (QEMU) |
 | — Chronos contract (no host libc override, hybrid mode) | CHR-CMP-005, CHR-PRF-002 | compat | portable_clock_host (host build links no Chronos) | partial: hybrid sharing not tested in one program |
 
