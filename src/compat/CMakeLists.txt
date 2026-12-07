@@ -11,6 +11,7 @@ chronos_add_module(compat
 
 # POSIX timer_* is built on the timers module and is only compiled when that module exists.
 if(TARGET chronos::timers)
+    target_sources(chronos_compat PRIVATE posix_timer.cpp)
     target_link_libraries(chronos_compat PUBLIC chronos::timers)
     target_compile_definitions(chronos_compat PUBLIC CHRONOS_COMPAT_HAS_TIMERS=1)
 endif()

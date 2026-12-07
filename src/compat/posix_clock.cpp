@@ -180,7 +180,8 @@ int to_errno(errc e) noexcept
     case errc::unsynchronised:
     case errc::retry:
     case errc::busy:
-    case errc::would_block: return EAGAIN;
+    case errc::would_block:
+    case errc::no_resources: return EAGAIN;
     case errc::rejected: return EPERM;
     case errc::cancelled: return EINTR;
     default: return EINVAL;
