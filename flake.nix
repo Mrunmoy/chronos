@@ -3,12 +3,18 @@
 {
   description = "chronos: portable embedded timekeeping and clock synchronisation";
 
+  # Inputs are fetched with git rather than GitHub archive tarballs so the shell also builds in
+  # environments whose proxies allow git but not codeload/archive downloads.
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
-    flake-utils.url = "github:numtide/flake-utils";
+    nixpkgs.url = "git+https://github.com/NixOS/nixpkgs?ref=nixos-24.05&shallow=1";
+    systems.url = "git+https://github.com/nix-systems/default?shallow=1";
+    flake-utils = {
+      url = "git+https://github.com/numtide/flake-utils?shallow=1";
+      inputs.systems.follows = "systems";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
