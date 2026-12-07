@@ -314,6 +314,7 @@ pps_result pps_engine::on_edge(const pps_capture& c) noexcept
     }
 
     ++m_edges_since_accept;
+    const bool had_estimate = m_count >= 2U;
     const int64_t period = estimated_period().count();
     const int64_t n = core::div_round(dt, period, rounding::nearest);
     if (dt > m_config.holdover_limit.count())
@@ -364,7 +365,9 @@ pps_result pps_engine::on_edge(const pps_capture& c) noexcept
     ++m_stats.accepted;
     m_last = pps_pulse{t, m_last.index + static_cast<uint64_t>(n), m_generation, missed,
                        nanoseconds{residual}};
-    push_window(t, m_last.index, residual, true);
+    // Interval errors count as jitter only once a measured period exists; before that they
+    // also contain the (unknown) rate offset.
+    push_window(t, m_last.index, residual, had_estimate);
     m_last_has_sequence = c.has_sequence;
     m_last_sequence = c.sequence;
     m_edges_since_accept = 0;
