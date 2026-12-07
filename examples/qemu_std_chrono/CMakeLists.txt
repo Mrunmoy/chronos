@@ -43,3 +43,36 @@ if(Python3_Interpreter_FOUND AND CHRONOS_QEMU_SYSTEM_ARM)
                 --expect-result --zero-heap --report "${CMAKE_CURRENT_BINARY_DIR}/qemu_std_chrono.report.txt")
     set_tests_properties(qemu_std_chrono PROPERTIES LABELS "qemu" TIMEOUT 120)
 endif()
+
+# ── picolibc variant (C application; picolibc crt0 and picolibc.ld) ─
+
+if(NOT TARGET chronos::compat_picolibc)
+    return()
+endif()
+add_library(chronos_example_mps2_board_picolibc OBJECT board/board.cpp picolibc/picolibc_support.cpp)
+target_include_directories(chronos_example_mps2_board_picolibc PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/board/include")
+target_link_libraries(chronos_example_mps2_board_picolibc PUBLIC chronos::compat_picolibc
+                      chronos::timekeeping chronos::clockevent)
+target_compile_options(chronos_example_mps2_board_picolibc PRIVATE -fno-exceptions -fno-rtti)
+
+add_executable(qemu_std_chrono_picolibc picolibc/main.c)
+set_target_properties(qemu_std_chrono_picolibc PROPERTIES SUFFIX ".elf" C_STANDARD 11)
+target_link_libraries(qemu_std_chrono_picolibc PRIVATE chronos_example_mps2_board_picolibc)
+target_compile_options(qemu_std_chrono_picolibc PRIVATE -Wall -Wextra -Werror)
+target_link_options(qemu_std_chrono_picolibc PRIVATE
+    "LINKER:--defsym=__stack_size=0x2000"
+    "LINKER:--defsym=__stack_top=__stack"
+    "LINKER:--defsym=__stack_bottom=__stack-0x2000"
+    "LINKER:-Map=$<TARGET_FILE_DIR:qemu_std_chrono_picolibc>/qemu_std_chrono_picolibc.map"
+    "LINKER:--cref")
+if(Python3_Interpreter_FOUND AND CHRONOS_QEMU_SYSTEM_ARM)
+    add_test(NAME qemu_std_chrono_picolibc
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/run_qemu.py"
+                --qemu "${CHRONOS_QEMU_SYSTEM_ARM}" --machine ${CHRONOS_QEMU_MPS2_MACHINE}
+                --elf "$<TARGET_FILE:qemu_std_chrono_picolibc>" --libc picolibc
+                --map "$<TARGET_FILE_DIR:qemu_std_chrono_picolibc>/qemu_std_chrono_picolibc.map"
+                --nm "${CMAKE_NM}" --size "${CHRONOS_ARM_SIZE}" --objdump "${CMAKE_OBJDUMP}"
+                --expect-result --zero-heap
+                --report "${CMAKE_CURRENT_BINARY_DIR}/qemu_std_chrono_picolibc.report.txt")
+    set_tests_properties(qemu_std_chrono_picolibc PROPERTIES LABELS "qemu" TIMEOUT 120)
+endif()

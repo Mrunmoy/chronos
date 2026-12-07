@@ -22,26 +22,44 @@ import subprocess
 import sys
 import time
 
-# symbol -> archive member that must define it (substring of the cross-reference entry)
-CHRONOS_DEFINITIONS = {
-    "_gettimeofday": "libchronos_compat_newlib.a(hook_gettimeofday_newlib",
-    "__wrap__ZNSt6chrono3_V212steady_clock3nowEv": "libchronos_compat_newlib.a(hook_libstdcxx_steady_clock",
-    "clock_gettime": "libchronos_compat_newlib.a(hook_clock_gettime",
-    "clock_settime": "libchronos_compat_newlib.a(hook_clock_gettime",
-    "clock_getres": "libchronos_compat_newlib.a(hook_clock_gettime",
-    "nanosleep": "libchronos_compat_newlib.a(hook_sleep",
-    "usleep": "libchronos_compat_newlib.a(hook_sleep",
-    "sleep": "libchronos_compat_newlib.a(hook_sleep",
-    "chronos_gettimeofday": "libchronos_compat.a(posix_clock",
+# Per C library: symbol -> archive member that must define it (substring of the cross-reference
+# entry), and symbol -> member that must reference it (proving the standard entry point really
+# routes through the hook).
+EXPECTATIONS = {
+    "newlib": {
+        "defined": {
+            "_gettimeofday": "libchronos_compat_newlib.a(hook_gettimeofday_newlib",
+            "__wrap__ZNSt6chrono3_V212steady_clock3nowEv": "libchronos_compat_newlib.a(hook_libstdcxx_steady_clock",
+            "clock_gettime": "libchronos_compat_newlib.a(hook_clock_gettime",
+            "clock_settime": "libchronos_compat_newlib.a(hook_clock_gettime",
+            "clock_getres": "libchronos_compat_newlib.a(hook_clock_gettime",
+            "nanosleep": "libchronos_compat_newlib.a(hook_sleep",
+            "usleep": "libchronos_compat_newlib.a(hook_sleep",
+            "sleep": "libchronos_compat_newlib.a(hook_sleep",
+            "chronos_gettimeofday": "libchronos_compat.a(posix_clock",
+        },
+        "referenced": {
+            "_gettimeofday": "libc_nano.a(libc_a-gettimeofdayr.o)",
+            "_gettimeofday_r": "libc_nano.a(libc_a-time.o)",
+            "gettimeofday": "libstdc++_nano.a(chrono.o)",
+            "__wrap__ZNSt6chrono3_V212steady_clock3nowEv": "libstdc++_nano.a(thread.o)",
+        },
+    },
+    "picolibc": {
+        "defined": {
+            "gettimeofday": "libchronos_compat_picolibc.a(hook_gettimeofday_picolibc",
+            "clock_gettime": "libchronos_compat_picolibc.a(hook_clock_gettime",
+            "clock_settime": "libchronos_compat_picolibc.a(hook_clock_gettime",
+            "nanosleep": "libchronos_compat_picolibc.a(hook_sleep",
+            "chronos_gettimeofday": "libchronos_compat.a(posix_clock",
+        },
+        "referenced": {
+            "gettimeofday": "libc.a(libc_time_time.c.o)",
+        },
+    },
 }
-# who must reference what: proves the standard entry points really route through the hooks
-REQUIRED_REFERENCES = {
-    "_gettimeofday": "libc_nano.a(libc_a-gettimeofdayr.o)",
-    "_gettimeofday_r": "libc_nano.a(libc_a-time.o)",
-    "gettimeofday": "libstdc++_nano.a(chrono.o)",
-    "__wrap__ZNSt6chrono3_V212steady_clock3nowEv": "libstdc++_nano.a(thread.o)",
-}
-FORBIDDEN_MEMBERS = [r"librdimon", r"libnosys", r"semihost", r"rdimon-crt0"]
+OPTIONAL_SYMBOLS = ("sleep", "usleep", "clock_settime", "clock_getres")
+FORBIDDEN_MEMBERS = [r"librdimon", r"libnosys", r"libsemihost", r"rdimon-crt0", r"crt0-semihost"]
 FORBIDDEN_SYMBOLS = [r"^initialise_monitor_handles$", r"^_swi", r"^sys_semihost", r"^_ZNSt6chrono3_V212steady_clock3nowEv$"]
 HEAP_SYMBOLS = [r"^malloc$", r"^_malloc_r$", r"^calloc$", r"^realloc$", r"^free$", r"^_free_r$",
                 r"^_Znw", r"^_Zna", r"^_sbrk_r$"]
@@ -166,10 +184,11 @@ def check_link(args, errors, report):
         map_text = f.read()
     cref = parse_cref(map_text)
     report.append("symbol resolution (linker cross reference):")
-    for sym, owner in CHRONOS_DEFINITIONS.items():
+    expect = EXPECTATIONS[args.libc]
+    for sym, owner in expect["defined"].items():
         entry = cref.get(sym)
         if entry is None:
-            if sym in ("sleep", "usleep", "clock_settime", "clock_getres"):
+            if sym in OPTIONAL_SYMBOLS:
                 continue  # not referenced by this firmware
             errors.append(f"{sym} is not linked")
             continue
@@ -178,7 +197,7 @@ def check_link(args, errors, report):
         report.append(f"  {sym:48s} defined by {os.path.basename(definer)}")
         if not ok:
             errors.append(f"{sym} resolves to {definer}, expected {owner}")
-    for sym, referrer in REQUIRED_REFERENCES.items():
+    for sym, referrer in expect["referenced"].items():
         entry = cref.get(sym, [])
         if not any(referrer in e for e in entry[1:]):
             errors.append(f"{sym} is not referenced by {referrer}")
@@ -232,7 +251,7 @@ def check_link(args, errors, report):
             total[k] += s[k]
             if key.startswith("chronos_"):
                 chronos[k] += s[k]
-    if image["text"]:
+    if image["text"] >= total["text"]:
         report.append(f"  {'string literals (merged, all)':34s} {image['text'] - total['text']:7d} "
                       f"{0:6d} {0:6d}")
     report.append(f"  {'chronos libraries (excl. strings)':34s} {chronos['text']:7d} "
@@ -253,6 +272,7 @@ def main():
     ap.add_argument("--size")
     ap.add_argument("--objdump")
     ap.add_argument("--icount", default="shift=3,sleep=off")
+    ap.add_argument("--libc", choices=sorted(EXPECTATIONS), default="newlib")
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--expect-result", action="store_true")
     ap.add_argument("--done", default=r"^DONE$", help="regex of the line that ends the run")

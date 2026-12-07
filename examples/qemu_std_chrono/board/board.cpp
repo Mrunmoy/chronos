@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "board/board.hpp"
+#include "board/board_c.h"
 
 #include "mps2.hpp"
 
@@ -234,12 +235,14 @@ timekeeping::timekeeper_config make_config() noexcept
     return cfg;
 }
 
-irq_lock g_lock;
-timer0_clocksource g_counter;
-timekeeping::timekeeper g_tk(g_counter, g_lock, make_config());
-timer1_clockevent g_alarm(g_counter);
-wfi_wait g_wait(g_tk, g_alarm);
-compat::timekeeper_clock g_runtime_clock(g_tk);
+// Constructed before any other static initialiser (priority 101), so board_init() may run from
+// an early constructor where the C runtime calls no board hook (picolibc crt0).
+irq_lock g_lock [[gnu::init_priority(101)]];
+timer0_clocksource g_counter [[gnu::init_priority(101)]];
+timekeeping::timekeeper g_tk [[gnu::init_priority(101)]](g_counter, g_lock, make_config());
+timer1_clockevent g_alarm [[gnu::init_priority(101)]](g_counter);
+wfi_wait g_wait [[gnu::init_priority(101)]](g_tk, g_alarm);
+compat::timekeeper_clock g_runtime_clock [[gnu::init_priority(101)]](g_tk);
 
 void panic(const char* what) noexcept
 {
@@ -380,4 +383,31 @@ extern "C" void timer1_irq_handler()
 extern "C" void fault_handler()
 {
     board::panic("fault");
+}
+
+// ── C view (board_c.h) ──────────────────────────────────────────
+
+extern "C" void board_console_write(const char* text)
+{
+    board::console_write(text);
+}
+
+extern "C" void board_console_int(long long value)
+{
+    board::console_int(value);
+}
+
+extern "C" int board_set_realtime_ns(long long unix_ns)
+{
+    return board::set_realtime_ns(unix_ns);
+}
+
+extern "C" int board_step_realtime_ns(long long delta_ns)
+{
+    return board::step_realtime_ns(delta_ns);
+}
+
+extern "C" unsigned board_stack_used_bytes(void)
+{
+    return board::measure().stack_used_bytes;
 }
