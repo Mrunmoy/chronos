@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+config CHRONOS
+	bool "Chronos timekeeping library (external module)"
+	default y
+	help
+	  Build Chronos core/timekeeping and the Zephyr adapter into this application.

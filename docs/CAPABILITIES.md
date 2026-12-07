@@ -132,7 +132,8 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented+verified | M0+/M3/M4/M7 firmware under QEMU; Cortex-A9 core smoke under `arm-qemu-vexpress-a9` (`qemu_cortex_a9_run_vexpress`). No A9 timer/GIC adapter yet. Sizes: `tools/ci/size_report.py`. |
 | FreeRTOS: critical-section/ISR/mutex locks, tick clocksource, tick-hook and tickless-idle driver | implemented+verified | FreeRTOS POSIX simulator port only. |
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
-| Zephyr, MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Zephyr: dtc + pyelftools in Nix shell, west on host; adapter not started. Others not implemented. |
+| Zephyr: cycle clocksource (`k_cycle_get_64`), irq_lock/k_mutex, k_timer oneshot clockevent, timekeeper | implemented+verified | EXTRA_ZEPHYR_MODULES + `native_sim/native/64` smoke (`tools/ci/run_zephyr_native_sim.sh`, CHRONOS-ZEPHYR PASS). NCS/Zephyr 4.2.99 host toolchain. |
+| MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. |
 | Freestanding (`-ffreestanding`) builds | unsupported | Core uses `<chrono>` from a hosted C++ library (newlib/picolibc libstdc++ on bare metal). |
 
 ## Build, tooling and evidence

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+name: chronos
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig
