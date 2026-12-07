@@ -153,6 +153,28 @@ TEST(sim_clockevent, removed_handler_is_never_called)
     EXPECT_TRUE(r.times.empty());
 }
 
+// Clear the handler after the counter deadline but before irq_latency elapses: the armed
+// expiry still runs, but must not call a removed handler (CHR-CE-004 race window).
+TEST(sim_clockevent, handler_removed_during_irq_latency_is_not_called)
+{
+    fixture f;
+    sim_clockevent_config cfg;
+    cfg.irq_latency = 10us;
+    sim_clockevent ce{f.eng, f.cs, cfg};
+    recorder r{f.eng};
+    ce.set_handler(&r);
+    ASSERT_EQ(ce.program(ticks{100}), errc::ok); // 100 us counter + 10 us latency
+    f.eng.schedule_at(true_time{105us},
+                      [&]
+                      {
+                          ce.set_handler(nullptr);
+                      });
+    f.eng.run_for(1ms);
+    EXPECT_TRUE(r.times.empty());
+    EXPECT_EQ(ce.stats().fired, 0U);
+    EXPECT_FALSE(ce.armed());
+}
+
 TEST(sim_clockevent, missed_interrupt_injection)
 {
     fixture f;
