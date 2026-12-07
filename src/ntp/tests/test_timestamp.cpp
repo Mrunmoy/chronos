@@ -160,6 +160,10 @@ TEST(ntp_timestamp, log2_exponents)
     EXPECT_EQ(log2_to_ns(-1), milliseconds{500});
     EXPECT_EQ(log2_to_ns(-20).count(), 954); // ceil(1e9 / 2^20)
     EXPECT_EQ(log2_to_ns(-100).count(), 1);
+    // Fuzz finding: a hostile precision byte must saturate, not overflow.
+    EXPECT_EQ(log2_to_ns(33), seconds{int64_t{1} << 33});
+    EXPECT_EQ(log2_to_ns(39), seconds{int64_t{1} << 33});
+    EXPECT_EQ(log2_to_ns(127), seconds{int64_t{1} << 33});
 }
 
 TEST(ntp_timestamp, out_of_range_pivots_and_dates_are_reported)

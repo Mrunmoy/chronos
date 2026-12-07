@@ -272,9 +272,9 @@ struct date128
 ///        precision and poll exponents.
 [[nodiscard]] constexpr nanoseconds log2_to_ns(int8_t exponent) noexcept
 {
-    if (exponent >= 34)
+    if (exponent >= 33)
     {
-        return nanoseconds{k_ns_per_s << 34};
+        return nanoseconds{k_ns_per_s << 33};
     }
     if (exponent >= 0)
     {
