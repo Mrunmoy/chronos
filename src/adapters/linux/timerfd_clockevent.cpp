@@ -9,6 +9,7 @@
 
 #include <cerrno>
 #include <cstdint>
+#include <thread>
 
 namespace chronos::adapters::linux_host
 {
@@ -80,7 +81,26 @@ const clockevent::clockevent_info& timerfd_clockevent::info() const noexcept
 
 void timerfd_clockevent::set_handler(clockevent::clockevent_handler* handler) noexcept
 {
-    m_handler = handler;
+    m_handler.store(handler, std::memory_order_release);
+    if (handler != nullptr)
+    {
+        return;
+    }
+    // CHR-CE-004: once this returns, the old handler must not run. Wait out any in-flight
+    // callback, but never spin on ourselves if the handler clears from inside on_clockevent.
+    const std::thread::id self = std::this_thread::get_id();
+    for (;;)
+    {
+        if (!m_in_callback.load(std::memory_order_acquire))
+        {
+            return;
+        }
+        if (m_callback_thread.load(std::memory_order_relaxed) == self)
+        {
+            return;
+        }
+        std::this_thread::yield();
+    }
 }
 
 errc timerfd_clockevent::arm(uint64_t now) noexcept
@@ -102,6 +122,19 @@ errc timerfd_clockevent::arm(uint64_t now) noexcept
         flags = TFD_TIMER_ABSTIME;
     }
     return (timerfd_settime(m_fd, flags, &spec, nullptr) == 0) ? errc::ok : errc::unavailable;
+}
+
+void timerfd_clockevent::invoke_handler(ticks now) noexcept
+{
+    m_callback_thread.store(std::this_thread::get_id(), std::memory_order_relaxed);
+    m_in_callback.store(true, std::memory_order_release);
+    clockevent::clockevent_handler* const handler =
+        m_handler.load(std::memory_order_acquire);
+    if (handler != nullptr)
+    {
+        handler->on_clockevent(now);
+    }
+    m_in_callback.store(false, std::memory_order_release);
 }
 
 errc timerfd_clockevent::program(ticks deadline) noexcept
@@ -166,20 +199,14 @@ bool timerfd_clockevent::dispatch() noexcept
             // Cannot re-arm: deliver now rather than lose the expiry (late is permitted).
             m_armed = false;
             ++m_stats.fires;
-            if (m_handler != nullptr)
-            {
-                m_handler->on_clockevent(ticks{now});
-            }
+            invoke_handler(ticks{now});
             return true;
         }
         return false;
     }
     m_armed = false;
     ++m_stats.fires;
-    if (m_handler != nullptr)
-    {
-        m_handler->on_clockevent(ticks{now});
-    }
+    invoke_handler(ticks{now});
     return true;
 }
 

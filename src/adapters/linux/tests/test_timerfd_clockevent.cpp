@@ -10,8 +10,10 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace chronos::adapters::linux_host
@@ -126,6 +128,84 @@ TEST_P(timerfd_test, removed_handler_is_not_called)
     EXPECT_EQ(dev.wait(k_wait), errc::ok); // expiry consumed, nobody called
     EXPECT_EQ(rec.fired.size(), 1U);
     EXPECT_EQ(dev.stats().fires, 2U);
+}
+
+// CHR-CE-004 across threads: only set_handler races with the dispatch thread; program/wait stay
+// single-threaded. After set_handler(nullptr) returns, the old handler must not run again.
+TEST_P(timerfd_test, concurrent_handler_removal_never_calls_after_clear_returns)
+{
+    std::atomic<bool> stop{false};
+    std::atomic<int> state{0}; // 0 = need arm, 1 = armed, 2 = cleared this round
+    std::atomic<uint64_t> calls{0};
+
+    class counting_handler final : public clockevent::clockevent_handler
+    {
+    public:
+        explicit counting_handler(std::atomic<uint64_t>& c) noexcept
+            : m_calls(c)
+        {
+        }
+        void on_clockevent(ticks) noexcept override
+        {
+            m_calls.fetch_add(1, std::memory_order_relaxed);
+        }
+
+    private:
+        std::atomic<uint64_t>& m_calls;
+    } handler{calls};
+
+    std::thread dispatcher([&] {
+        while (!stop.load(std::memory_order_acquire))
+        {
+            while (!stop.load(std::memory_order_acquire) &&
+                   state.load(std::memory_order_acquire) != 0)
+            {
+                std::this_thread::yield();
+            }
+            if (stop.load(std::memory_order_acquire))
+            {
+                break;
+            }
+            // Own program/wait on this thread only.
+            dev.set_handler(&handler);
+            if (dev.program(ticks{cs.read() + 500'000U}) != errc::ok) // ~0.5 ms
+            {
+                continue;
+            }
+            state.store(1, std::memory_order_release);
+            while (!stop.load(std::memory_order_acquire) &&
+                   state.load(std::memory_order_acquire) == 1)
+            {
+                (void)dev.wait(milliseconds{1});
+            }
+            (void)dev.wait(milliseconds{3}); // drain after clear
+            state.store(0, std::memory_order_release);
+        }
+    });
+
+    for (int i = 0; i < 100; ++i)
+    {
+        while (!stop.load(std::memory_order_acquire) &&
+               state.load(std::memory_order_acquire) != 1)
+        {
+            std::this_thread::yield();
+        }
+        if (stop.load(std::memory_order_acquire))
+        {
+            break;
+        }
+        dev.set_handler(nullptr); // cross-thread clear
+        const uint64_t snapshot = calls.load(std::memory_order_acquire);
+        // Hold state==1 until the check finishes so the dispatcher does not re-arm yet.
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+        EXPECT_EQ(calls.load(std::memory_order_acquire), snapshot)
+            << "handler ran after set_handler(nullptr) returned (round " << i << ')';
+        state.store(2, std::memory_order_release); // allow dispatcher to drain and re-arm
+    }
+
+    stop.store(true, std::memory_order_release);
+    state.store(2, std::memory_order_release); // unblock dispatcher if waiting in state 1
+    dispatcher.join();
 }
 
 TEST_P(timerfd_test, rejects_far_deadlines_and_closed_device)

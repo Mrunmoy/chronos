@@ -15,13 +15,17 @@
 ///
 /// Execution model (no threads owned): the integrator polls fd() for POLLIN in its event loop
 /// and calls dispatch() when readable (or uses the wait() helper). The "interrupt context" of
-/// the clockevent contract is the dispatching thread. All member functions, including the
-/// handler's own calls back into program()/cancel(), must run on that one thread; this is what
-/// makes set_handler(nullptr) final once it returns. No locking is done internally.
+/// the clockevent contract is the dispatching thread. program()/cancel()/wait()/dispatch() must
+/// run on that one thread (including re-entrant calls from the handler).
+///
+/// Handler pointer: stored atomically. set_handler(nullptr) from another thread waits until any
+/// in-flight on_clockevent returns (CHR-CE-004), except when called from inside the handler
+/// itself (re-entrant clear is allowed and must not deadlock).
 ///
 /// Validated: host tests with real short timeouts (label "platform"): immediate firing of past
 /// deadlines, firing no earlier than the deadline on monotonic_raw and monotonic sources, cancel,
-/// re-arm from inside the handler, handler removal; driving a timekeeper's update().
+/// re-arm from inside the handler, handler removal, concurrent removal racing dispatch; driving a
+/// timekeeper's update().
 
 #pragma once
 
@@ -30,7 +34,9 @@
 #include "chronos/core/error.hpp"
 #include "chronos/core/time.hpp"
 
+#include <atomic>
 #include <cstdint>
+#include <thread>
 
 namespace chronos::adapters::linux_host
 {
@@ -94,10 +100,13 @@ public:
 
 private:
     [[nodiscard]] errc arm(uint64_t now) noexcept;
+    void invoke_handler(ticks now) noexcept;
 
     const posix_clocksource& m_source;
     clockevent::clockevent_info m_info{};
-    clockevent::clockevent_handler* m_handler{nullptr};
+    std::atomic<clockevent::clockevent_handler*> m_handler{nullptr};
+    std::atomic<bool> m_in_callback{false};
+    std::atomic<std::thread::id> m_callback_thread{};
     int m_fd{-1};
     uint64_t m_deadline{0};
     bool m_armed{false};

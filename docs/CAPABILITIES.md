@@ -124,7 +124,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 
 | Capability | Status | Limits |
 |---|---|---|
-| x86-64 Linux: clock_gettime clocksource, timerfd clockevent, pthread lock, UDP transport (IPv4/IPv6, software timestamps, random source ports) | implemented+verified | Transport contract suite; interop runs. |
+| x86-64 Linux: clock_gettime clocksource, timerfd clockevent, pthread lock, UDP transport (IPv4/IPv6, software timestamps, random source ports) | implemented+verified | Transport contract suite; interop runs. timerfd `set_handler(nullptr)` is atomic and waits out in-flight callbacks (cross-thread CHR-CE-004). |
 | AArch64 Linux | implemented+verified | Full suite under qemu-aarch64 (emulation). |
 | AArch64 generic timer clocksource/clockevent | implemented | EL0 counter read drives a timekeeper under qemu-aarch64 (user mode); the virtual-timer compare path is tested only with injected registers. |
 | Cortex-M SysTick (overflow-extended and RTOS-tick), PRIMASK/BASEPRI locks, compare-timer clockevent (CMSDK binding) | implemented+verified | QEMU mps2-an385/an386/an500 and microbit firmware. |
