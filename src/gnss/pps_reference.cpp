@@ -4,7 +4,7 @@
 #include "chronos/gnss/pps_reference.hpp"
 
 #include "chronos/core/arithmetic.hpp"
-#include "chronos/gnss/detail/saturate.hpp"
+#include "chronos/core/arithmetic.hpp"
 #include "chronos/gnss/gps_time.hpp"
 
 namespace chronos::gnss
@@ -75,7 +75,7 @@ void pps_time_reference::update_status() noexcept
     {
         return;
     }
-    if (detail::sat_diff(m_now, m_last_activity) > m_config.silence_timeout)
+    if (core::saturating_diff(m_now, m_last_activity) > m_config.silence_timeout)
     {
         set_status(sync::reference_status::unreachable);
     }
@@ -87,7 +87,7 @@ void pps_time_reference::update_status() noexcept
     {
         set_status(sync::reference_status::invalid);
     }
-    else if (m_observed && detail::sat_diff(m_now, m_last_observation) <= m_config.silence_timeout)
+    else if (m_observed && core::saturating_diff(m_now, m_last_observation) <= m_config.silence_timeout)
     {
         set_status(sync::reference_status::reachable);
     }
@@ -173,7 +173,7 @@ void pps_time_reference::on_message(const time_message& message) noexcept
         o.source = m_config.id;
         o.kind = sync::reference_kind::gnss;
         o.trust = m_config.trust;
-        o.local = detail::sat_add(message.received, -m_config.message_latency);
+        o.local = core::saturating_add(message.received, -m_config.message_latency);
         o.reference = message.utc;
         o.uncertainty = m_config.message_uncertainty;
         o.root_error = m_config.budget.root_error;

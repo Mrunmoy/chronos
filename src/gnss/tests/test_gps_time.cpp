@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/gnss/detail/civil.hpp"
+#include "chronos/core/detail/civil.hpp"
 #include "chronos/gnss/gps_time.hpp"
 
 #include <gtest/gtest.h>
@@ -44,23 +44,11 @@ TEST(civil, matches_independent_reference)
 {
     for (const auto& v : k_civil_vectors)
     {
-        ASSERT_TRUE(detail::is_valid_date(v.year, v.month, v.day));
-        EXPECT_EQ(detail::days_from_civil(v.year, v.month, v.day), v.unix_days) << v.year;
-        const detail::civil_date c = detail::civil_from_days(v.unix_days);
-        EXPECT_EQ(c, (detail::civil_date{v.year, v.month, v.day}));
+        ASSERT_TRUE(core::detail::is_valid_date(v.year, v.month, v.day));
+        EXPECT_EQ(core::detail::days_from_civil(v.year, v.month, v.day), v.unix_days) << v.year;
+        const core::detail::ymd c = core::detail::civil_from_days(v.unix_days);
+        EXPECT_EQ(c, (core::detail::ymd{v.year, v.month, v.day}));
     }
-}
-
-TEST(civil, validity_and_floor_helpers)
-{
-    EXPECT_FALSE(detail::is_valid_date(1900, 2, 29));
-    EXPECT_TRUE(detail::is_valid_date(2000, 2, 29));
-    EXPECT_FALSE(detail::is_valid_date(2021, 4, 31));
-    EXPECT_FALSE(detail::is_valid_date(2021, 13, 1));
-    EXPECT_FALSE(detail::is_valid_date(2021, 0, 1));
-    EXPECT_EQ(detail::floor_div(-1, 86400), -1);
-    EXPECT_EQ(detail::floor_mod(-1, 86400), 86399);
-    EXPECT_EQ(detail::floor_div(86400, 86400), 1);
 }
 
 TEST(gps_time, utc_conversion_matches_reference_and_round_trips)

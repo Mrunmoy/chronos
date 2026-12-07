@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 chronos_add_test(chronos_core_tests
-    SOURCES test_u128.cpp test_arithmetic.cpp test_seqlock.cpp test_time.cpp
+    SOURCES test_u128.cpp test_arithmetic.cpp test_seqlock.cpp test_time.cpp test_civil.cpp
     DEPS chronos::core
     LABELS core)
 target_include_directories(chronos_core_tests PRIVATE "${PROJECT_SOURCE_DIR}/tests/vectors")

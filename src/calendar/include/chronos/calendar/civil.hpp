@@ -6,7 +6,8 @@
 ///
 /// Day numbers count days since 1970-01-01 (the POSIX epoch), the same as
 /// std::chrono::sys_days. The day/date algorithms are the public-domain ones described by
-/// H. Hinnant ("chrono-Compatible Low-Level Date Algorithms"), widened to int64 years.
+/// H. Hinnant ("chrono-Compatible Low-Level Date Algorithms"), widened to int64 years; the one
+/// implementation lives in chronos/core/detail/civil.hpp and is shared with chronos::gnss.
 ///
 /// std::chrono::year_month_day is not used as the primary type because its year is limited to
 /// [-32767, 32767]; to_std()/from_std() convert where it fits. All functions are constexpr,
@@ -14,6 +15,7 @@
 
 #pragma once
 
+#include "chronos/core/detail/civil.hpp"
 #include "chronos/core/error.hpp"
 
 #include <chrono>
@@ -24,7 +26,7 @@ namespace chronos::calendar
 
 // ── constants ───────────────────────────────────────────────────
 
-inline constexpr int64_t k_seconds_per_day = 86'400;
+inline constexpr int64_t k_seconds_per_day = core::detail::k_seconds_per_day;
 inline constexpr int64_t k_ns_per_s = 1'000'000'000;
 
 /// Years accepted by the date functions. Every day number in this range fits int64 with
@@ -78,24 +80,19 @@ struct iso_week_date
 
 [[nodiscard]] constexpr bool is_leap_year(int64_t y) noexcept
 {
-    return (y % 4 == 0) && ((y % 100 != 0) || (y % 400 == 0));
+    return core::detail::is_leap_year(y);
 }
 
 /// @return Days in month @p m (1..12) of year @p y; 0 for an invalid month.
 [[nodiscard]] constexpr uint8_t days_in_month(int64_t y, unsigned m) noexcept
 {
-    constexpr uint8_t k_days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (m < 1U || m > 12U)
-    {
-        return 0;
-    }
-    return (m == 2U && is_leap_year(y)) ? uint8_t{29} : k_days[m - 1U];
+    return static_cast<uint8_t>(core::detail::days_in_month(y, m));
 }
 
 [[nodiscard]] constexpr bool is_valid(const civil_date& d) noexcept
 {
-    return d.year >= k_min_year && d.year <= k_max_year && d.month >= 1U && d.month <= 12U &&
-           d.day >= 1U && d.day <= days_in_month(d.year, d.month);
+    return d.year >= k_min_year && d.year <= k_max_year &&
+           core::detail::is_valid_date(d.year, d.month, d.day);
 }
 
 /// @brief Field-range check. second == 60 is accepted only if @p allow_leap_second and the
@@ -118,13 +115,7 @@ struct iso_week_date
 /// @brief Days since 1970-01-01. Precondition: is_valid(d) (unchecked; see to_days()).
 [[nodiscard]] constexpr int64_t days_from_civil_unchecked(const civil_date& d) noexcept
 {
-    const unsigned m = d.month;
-    const int64_t y = d.year - (m <= 2U ? 1 : 0);
-    const int64_t era = (y >= 0 ? y : y - 399) / 400;
-    const auto yoe = static_cast<uint32_t>(y - era * 400);
-    const uint32_t doy = (153U * (m > 2U ? m - 3U : m + 9U) + 2U) / 5U + d.day - 1U;
-    const uint32_t doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;
-    return era * 146'097 + static_cast<int64_t>(doe) - 719'468;
+    return core::detail::days_from_civil(d.year, d.month, d.day);
 }
 
 /// @return Days since 1970-01-01, or errc::invalid_argument for an invalid date.
@@ -144,16 +135,8 @@ inline constexpr int64_t k_max_days = 365'242'500'000'000;
 /// @brief Date for a day number. Precondition: |z| within the year range (unchecked).
 [[nodiscard]] constexpr civil_date civil_from_days_unchecked(int64_t z) noexcept
 {
-    z += 719'468;
-    const int64_t era = (z >= 0 ? z : z - 146'096) / 146'097;
-    const auto doe = static_cast<uint32_t>(z - era * 146'097);
-    const uint32_t yoe = (doe - doe / 1460U + doe / 36'524U - doe / 146'096U) / 365U;
-    const uint32_t doy = doe - (365U * yoe + yoe / 4U - yoe / 100U);
-    const uint32_t mp = (5U * doy + 2U) / 153U;
-    const uint32_t d = doy - (153U * mp + 2U) / 5U + 1U;
-    const uint32_t m = mp < 10U ? mp + 3U : mp - 9U;
-    const int64_t y = static_cast<int64_t>(yoe) + era * 400 + (m <= 2U ? 1 : 0);
-    return civil_date{y, static_cast<uint8_t>(m), static_cast<uint8_t>(d)};
+    const core::detail::ymd d = core::detail::civil_from_days(z);
+    return civil_date{d.year, static_cast<uint8_t>(d.month), static_cast<uint8_t>(d.day)};
 }
 
 /// @return Date for a day number, or errc::out_of_range outside the supported year range.

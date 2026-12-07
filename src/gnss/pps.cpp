@@ -5,7 +5,7 @@
 
 #include "chronos/core/arithmetic.hpp"
 #include "chronos/core/u128.hpp"
-#include "chronos/gnss/detail/saturate.hpp"
+#include "chronos/core/arithmetic.hpp"
 
 namespace chronos::gnss
 {
@@ -227,7 +227,7 @@ bool pps_engine::is_on_time_edge(signal_edge e) const noexcept
 
 monotonic_time pps_engine::on_time_of(const pps_capture& c) const noexcept
 {
-    return detail::sat_add(c.time, -m_config.delay_compensation);
+    return core::saturating_add(c.time, -m_config.delay_compensation);
 }
 
 nanoseconds pps_engine::gap_allowance(uint64_t periods) const noexcept
@@ -282,7 +282,7 @@ pps_result pps_engine::on_edge(const pps_capture& c) noexcept
         ++m_stats.trailing_edges;
         if (m_state != pps_state::idle && m_config.pulse_width.count() > 0)
         {
-            const nanoseconds width = detail::sat_diff(t, m_last.on_time);
+            const nanoseconds width = core::saturating_diff(t, m_last.on_time);
             if (abs64((width - m_config.pulse_width).count()) > m_config.width_tolerance.count())
             {
                 ++m_stats.width_violations;
@@ -296,7 +296,7 @@ pps_result pps_engine::on_edge(const pps_capture& c) noexcept
         return anchor(t, c);
     }
 
-    const int64_t dt = detail::sat_diff(t, m_last.on_time).count();
+    const int64_t dt = core::saturating_diff(t, m_last.on_time).count();
     const int64_t tol = m_config.tolerance.count();
     const bool same_sequence = c.has_sequence && m_last_has_sequence &&
                                c.sequence == m_last_sequence;
@@ -339,7 +339,7 @@ pps_result pps_engine::on_edge(const pps_capture& c) noexcept
         ++m_stats.spurious;
         if (m_alt_run > 0U)
         {
-            const int64_t adt = detail::sat_diff(t, m_alt_last).count();
+            const int64_t adt = core::saturating_diff(t, m_alt_last).count();
             const int64_t an = core::div_round(adt, m_config.period.count(), rounding::nearest);
             const bool consistent =
                 an >= 1 && adt <= m_config.holdover_limit.count() &&
@@ -400,7 +400,7 @@ pps_state pps_engine::service(monotonic_time now) noexcept
     {
         return m_state;
     }
-    const nanoseconds gap = detail::sat_diff(now, m_last.on_time);
+    const nanoseconds gap = core::saturating_diff(now, m_last.on_time);
     const nanoseconds missing_bound =
         m_config.period * static_cast<int64_t>(m_config.max_missing + 1U) + m_config.tolerance;
     if (gap > m_config.holdover_limit)
