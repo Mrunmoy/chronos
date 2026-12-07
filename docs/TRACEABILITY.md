@@ -16,7 +16,7 @@ behaviour to test yet), **planned** (no code yet).
 
 | Source (section) | Requirement IDs | Module | Tests | Status |
 |---|---|---|---|---|
-| — Chronos contract (ARCHITECTURE.md units/domains) | CHR-ARITH-001, -002, -007 | core | test_time.cpp: time.frequency_offset_scaling | partial: domain separation is compile-time only, no compile-fail test |
+| — Chronos contract (ARCHITECTURE.md units/domains) | CHR-ARITH-001, -002, -007 | core | test_time.cpp: time.frequency_offset_scaling; tests/compile_fail/domain_mixing.cpp: compile_fail.* (cross-domain subtract/compare/assign and ticks-as-duration rejected; control compiles) | tested |
 | — Chronos contract (exact conversion, rounding) | CHR-ARITH-003, -004 | core | test_arithmetic.cpp: arithmetic.ticks_to_ns_matches_exact_reference, .ns_to_ticks_matches_exact_reference, .zero_rate_is_rejected, .checked_and_saturating, .div_round_all_modes_signed (vectors from tools/refgen/arith_vectors.py) | tested |
 | — Chronos contract (multiply-shift scaling) | CHR-ARITH-005 | core | test_arithmetic.cpp: arithmetic.compute_scale_error_bound_property, .compute_scale_rejects_impossible_range | tested |
 | — Chronos contract (portable 128-bit) | CHR-ARITH-006 | core | test_u128.cpp: u128.* (4 cases); chronos_core_portable_u128_tests re-runs u128 and arithmetic with CHRONOS_PORTABLE_U128 | tested |
