@@ -24,7 +24,8 @@
 /// mutex_lock. No heap use.
 ///
 /// Validated: FreeRTOS V11.3.3 POSIX/Linux simulator port (host test, label "freertos") with
-/// priority-based reader/writer tasks; FreeRTOS ARM_CM3 port on QEMU mps2-an385.
+/// priority-based reader/writer tasks. Not built or run against a hardware port (ARM_CM3 etc.)
+/// yet; on those ports only the documented FreeRTOS API contract is relied on.
 
 #pragma once
 

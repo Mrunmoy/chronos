@@ -23,9 +23,9 @@
 /// Required configuration: configUSE_TICK_HOOK = 1, configUSE_TASK_NOTIFICATIONS = 1; for
 /// tickless, configUSE_TICKLESS_IDLE and a configPRE_SLEEP_PROCESSING definition.
 ///
-/// Validated: FreeRTOS V11.3.3 POSIX/Linux simulator (tick hook + service task, real clock);
-/// tickless clamp exercised on the ARM_CM3 port under QEMU mps2-an385 (configUSE_TICKLESS_IDLE=1
-/// with the port's SysTick-based vPortSuppressTicksAndSleep).
+/// Validated: FreeRTOS V11.3.3 POSIX/Linux simulator (tick hook + service task, real clock).
+/// clamp_idle_ticks() is only exercised as a function in that test; it has not been run inside a
+/// real configUSE_TICKLESS_IDLE port (no ARM_CM3 tickless run yet).
 
 #pragma once
 
