@@ -5,7 +5,8 @@ set(_discipline_test_sources
     test_wide_math.cpp
     test_servo.cpp
     test_selection.cpp
-    test_discipline.cpp)
+    test_discipline.cpp
+    test_scenarios.cpp)
 if(CHRONOS_DISCIPLINE_FLOAT)
     list(APPEND _discipline_test_sources test_servo_float.cpp)
 endif()
