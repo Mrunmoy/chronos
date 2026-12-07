@@ -1963,6 +1963,146 @@
       "modules": [
         "calendar"
       ]
+    },
+    {
+      "id": "rfc8173",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Precision Time Protocol Version 2 (PTPv2) Management Information Base",
+      "revision": "RFC 8173, June 2017 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8173",
+      "rfc": 8173,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8173.txt",
+          "file": "rfc8173.txt",
+          "sha256": "2e5bd86deda14edb0de774f78d4a5d344a41f3bc79ddb96ad3c629ff14908149",
+          "bytes": 118608
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8173",
+        "exist": false,
+        "summary": "not checked",
+        "checked": null
+      },
+      "normative_refs": [
+        "IEEE 1588-2008 (paywalled)"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ptp"
+      ],
+      "notes": "Public description of PTP datasets and port states; used as a cross-check for BMCA dataset fields. Not a substitute for IEEE 1588."
+    },
+    {
+      "id": "rfc8575",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "YANG Data Model for the Precision Time Protocol (PTP)",
+      "revision": "RFC 8575, May 2019 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8575",
+      "rfc": 8575,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8575.txt",
+          "file": "rfc8575.txt",
+          "sha256": "ab0ad1ce744949e37c0438704bd1b594475962dd38969bfb5f6958265cd595e7",
+          "bytes": 58253
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8575",
+        "exist": false,
+        "summary": "not checked",
+        "checked": null
+      },
+      "normative_refs": [
+        "IEEE 1588-2008 (paywalled)"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ptp"
+      ],
+      "notes": "Public description of PTP default/port datasets; used as a cross-check for dataset fields and value ranges. Not a substitute for IEEE 1588."
+    },
+    {
+      "id": "draft-ietf-ntp-data-minimization",
+      "kind": "draft",
+      "publisher": "IETF",
+      "title": "NTP Client Data Minimization",
+      "revision": "draft-ietf-ntp-data-minimization-04 (expired 2019-09-26)",
+      "status": "downloaded",
+      "url": "https://datatracker.ietf.org/doc/draft-ietf-ntp-data-minimization/",
+      "artifacts": [
+        {
+          "url": "https://www.ietf.org/archive/id/draft-ietf-ntp-data-minimization-04.txt",
+          "file": "draft-ietf-ntp-data-minimization-04.txt",
+          "sha256": "5ba30906033814dfd7f2cc0ea38ea99eec49298965ad9f6eb4cffb58f7b692c7",
+          "bytes": 12873
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Internet-Draft; no errata process"
+      },
+      "normative_refs": [
+        "RFC 5905"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Expired draft; followed only for client request minimisation (first octet 0x23, random transmit cookie), which matches current chrony/NTPsec client behaviour."
+    },
+    {
+      "id": "wireshark-packet-ptp",
+      "kind": "implementation",
+      "publisher": "Wireshark project",
+      "title": "Wireshark PTP dissector (epan/dissectors/packet-ptp.c)",
+      "revision": "master as fetched 2026-12-07 (no commit recorded; identified by sha256)",
+      "status": "downloaded",
+      "url": "https://gitlab.com/wireshark/wireshark/-/blob/master/epan/dissectors/packet-ptp.c",
+      "artifacts": [
+        {
+          "url": "https://gitlab.com/wireshark/wireshark/-/raw/master/epan/dissectors/packet-ptp.c",
+          "file": "packet-ptp.c",
+          "sha256": "b156146455c7864987660991526ec5d6b65aeb83f4a625997b4c27e5f9c94fd1",
+          "bytes": 372455
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [
+        "IEEE 1588 (paywalled)"
+      ],
+      "redistribution": "GPL-2.0-or-later source; cached for reference only. No code copied into Chronos (MIT).",
+      "modules": [
+        "ptp"
+      ],
+      "notes": "Public stand-in for PTP message field offsets; behaviour derived from it is marked unverified against the IEEE 1588 text."
     }
   ]
 }
