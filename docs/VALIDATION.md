@@ -12,7 +12,7 @@ target latency guarantees.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `.github/workflows/ci.yml` | push, pull request, manual | one job per preset (`tools/ci/run_preset.sh <preset>`): host-debug, clang-debug, asan, tsan, coverage, aarch64-linux, arm-cortex-m0plus, arm-cortex-m4, arm-cortex-m7, arm-cortex-a9, arm-qemu-mps2, arm-qemu-mps2-m3, arm-qemu-mps2-m7, arm-qemu-microbit; fuzz smoke (`tools/ci/fuzz_smoke.sh 60`) |
+| `.github/workflows/ci.yml` | push, pull request, manual | one job per preset (`tools/ci/run_preset.sh <preset>`): host-debug, host-release, clang-debug, clang-release, asan, tsan, coverage, aarch64-linux, arm-cortex-m0plus, arm-cortex-m4, arm-cortex-m7, arm-cortex-a9, arm-qemu-mps2, arm-qemu-mps2-m3, arm-qemu-mps2-m7, arm-qemu-microbit, arm-qemu-vexpress-a9; fuzz smoke (`tools/ci/fuzz_smoke.sh 60`). Local draft check: `tools/ci/verify_workflows.sh` (no remote publish). |
 | `.github/workflows/extended.yml` | weekly, manual | stress (`run_preset.sh stress`), benchmarks (`tools/ci/run_benchmarks.sh`), integration (RTOS simulator ports and daemon interop, `run_preset.sh integration` as root) |
 | `.github/workflows/nix.yml` | manual only, failure allowed | host-debug inside `nix develop` |
 

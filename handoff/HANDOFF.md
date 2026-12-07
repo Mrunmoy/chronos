@@ -42,7 +42,7 @@ engineer or agent. This folder is working material, not product documentation. P
 | Dev branch (all work) | `origin/main-k22pmc`, 99 commits, tip `8492d62` |
 | `main` | `origin/main` = `403e50c`: the original 3 desktop commits only. It was pushed from the desktop session on the cloud session's advice, before the owner said "dev branches only". It was left untouched; owner decision pending (§6). |
 | Backup branches | `origin/wip/*` (one per workstream) and `origin/handoff/cloud-session` (older handover). All their content is merged into `main-k22pmc`, so they are historical only. |
-| CI | `.github/workflows/ci.yml` (on push or PR), `extended.yml` (weekly: stress, bench, integration), `nix.yml` (manual, allowed to fail) |
+| CI | `.github/workflows/ci.yml` (on push or PR; includes `arm-qemu-vexpress-a9`), `extended.yml` (weekly: stress, bench, integration), `nix.yml` (manual, allowed to fail). Local draft check: `tools/ci/verify_workflows.sh` (no publish). |
 | Spec sources | `tools/specs/manifest.json`: 54 entries. 39 downloaded, 5 paywalled, 10 implementations tracked by revision. 29 redistributable sources are committed in `references/specs/` (see its README). The other 10 are fetched with `tools/specs/fetch.py`. Check with `fetch.py --verify --cache-dir <dir>`. |
 
 ## 3. What is implemented
@@ -160,14 +160,9 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
 ## 7. Remaining work against the mission (suggested order)
 
 1. **Developer experience (§27).**
-   - Top-level `README.md`: what Chronos is, the module list, quick start for apt and Nix,
-     `find_package(chronos COMPONENTS ...)`, and links to `docs/`.
-   - `NOTICE` or third-party attribution, covering:
-     - gpsd test-log excerpts (BSD-2) in gnss tests;
-     - linuxptp captures as data;
-     - Hinnant date algorithms (public domain);
-     - FreeRTOS and ThreadX, which are fetched and not vendored.
-   - Release packaging plan. The release itself only with approval.
+   - Top-level `README.md` + `NOTICE`: present on `local/integration`.
+   - Release packaging plan (draft, no publish): `docs/design/release-packaging-plan.md`;
+     local archive via `tools/ci/make_source_archive.sh`. The release itself only with approval.
 2. **Final report (§29):** implemented, verified, experimental, unsupported and planned functionality;
    commits; acquired specs; validation; interop evidence; numerical accuracy; performance; memory;
    platforms; blockers. Source it from `docs/CAPABILITIES.md`, `docs/VALIDATION.md` and
@@ -183,7 +178,8 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
      Implementation and Elysium edits remain out of scope until scheduled.
 5. **Security and adversarial review (§23, §25, §27).**
    - Trust-model doc: `docs/SECURITY.md` (in-tree).
-   - Still open: independent adversarial review of ntp, ptp, gnss and compat.
+   - Engineering adversarial review landed (`ff0d7d9` / `affa19e`); report
+     `~/chronos-recovery/adversarial-review.md`. Optional third-party sign-off still open.
 6. **Target performance (§24).**
    - On QEMU or target: cycle counts and footprint per module. `tools/ci/size_report.py` exists.
    - Stack measurement and interrupt latency. No hard real-time claims from emulation.

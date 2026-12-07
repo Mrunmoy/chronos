@@ -51,6 +51,7 @@ jobs:
           - arm-qemu-mps2-m3
           - arm-qemu-mps2-m7
           - arm-qemu-microbit
+          - arm-qemu-vexpress-a9
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchains
