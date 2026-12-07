@@ -82,7 +82,7 @@ struct port_config
     bool match_transport_specific{true}; ///< Ignore messages with another transportSpecific.
     uint8_t priority1{128};
     uint8_t priority2{128};
-    clock_quality quality{};             ///< Class forced to 255 when slave_only.
+    clock_quality_fields quality{};      ///< Class forced to 255 when slave_only.
     bool slave_only{true};
 
     // ── intervals (log2 seconds; accepted range [-10, 22]) ──

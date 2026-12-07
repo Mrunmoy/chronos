@@ -24,7 +24,7 @@ struct dataset
 {
     uint8_t priority1{128};
     clock_identity identity{};
-    clock_quality quality{};
+    clock_quality_fields quality{};
     uint8_t priority2{128};
     uint16_t steps_removed{0};
     port_identity sender{};   ///< Port the Announce came from (own identity, port 0, for D0).

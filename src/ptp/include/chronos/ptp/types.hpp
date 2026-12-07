@@ -125,14 +125,17 @@ struct port_identity
     [[nodiscard]] constexpr std::strong_ordering operator<=>(const port_identity&) const noexcept = default;
 };
 
-/// @brief Clock quality triple advertised in Announce ([LPTP] ddt.h).
-struct clock_quality
+/// @brief Clock quality triple advertised in Announce ([LPTP] ddt.h ClockQuality).
+///
+/// Named clock_quality_fields to keep it distinct from chronos::clock_quality (the local
+/// clock's sync state, trust and error bounds).
+struct clock_quality_fields
 {
     uint8_t clock_class{248};
     uint8_t clock_accuracy{0xFE};
     uint16_t offset_scaled_log_variance{0xFFFF};
 
-    [[nodiscard]] constexpr bool operator==(const clock_quality&) const noexcept = default;
+    [[nodiscard]] constexpr bool operator==(const clock_quality_fields&) const noexcept = default;
 };
 
 /// @brief Clock class used by slave-only clocks ([LPTP] clock.c sets 255 for slaveOnly).

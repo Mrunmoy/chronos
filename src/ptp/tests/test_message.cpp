@@ -148,7 +148,7 @@ message make(message_type t)
     }
     if (t == message_type::announce)
     {
-        m.announce = announce_body{37, 1, clock_quality{6, 0x21, 0x4E5D}, 2, cid(0x1111111111111111ULL), 3, 0x20};
+        m.announce = announce_body{37, 1, clock_quality_fields{6, 0x21, 0x4E5D}, 2, cid(0x1111111111111111ULL), 3, 0x20};
     }
     if (t == message_type::management)
     {

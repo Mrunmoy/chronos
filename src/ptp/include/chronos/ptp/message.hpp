@@ -113,7 +113,7 @@ struct announce_body
 {
     int16_t current_utc_offset{0};
     uint8_t grandmaster_priority1{128};
-    clock_quality grandmaster_quality{};
+    clock_quality_fields grandmaster_quality{};
     uint8_t grandmaster_priority2{128};
     clock_identity grandmaster_identity{};
     uint16_t steps_removed{0};

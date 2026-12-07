@@ -71,7 +71,7 @@ protected:
         m.hdr.log_message_interval = 0;
         m.announce.current_utc_offset = 37;
         m.announce.grandmaster_priority1 = priority1;
-        m.announce.grandmaster_quality = clock_quality{6, 0x22, 0x4000};
+        m.announce.grandmaster_quality = clock_quality_fields{6, 0x22, 0x4000};
         m.announce.grandmaster_identity = from.clock;
         m.announce.steps_removed = 2;
         return m;
