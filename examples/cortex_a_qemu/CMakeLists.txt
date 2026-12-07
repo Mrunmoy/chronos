@@ -12,7 +12,8 @@ endif()
 find_program(CHRONOS_QEMU_SYSTEM_ARM qemu-system-arm)
 
 add_executable(cortex_a_qemu startup.c main.cpp)
-target_link_libraries(cortex_a_qemu PRIVATE chronos::core chronos::adapter_cortex_a9)
+target_link_libraries(cortex_a_qemu PRIVATE
+    chronos::core chronos::timekeeping chronos::adapter_cortex_a9)
 target_compile_options(cortex_a_qemu PRIVATE -Wall -Wextra -Werror)
 target_compile_options(cortex_a_qemu PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
 target_link_options(cortex_a_qemu PRIVATE
@@ -30,7 +31,7 @@ if(CHRONOS_QEMU_SYSTEM_ARM)
                 -kernel $<TARGET_FILE:cortex_a_qemu>)
     set_tests_properties(qemu_cortex_a9_run_vexpress PROPERTIES
         LABELS "qemu;adapters"
-        TIMEOUT 30
+        TIMEOUT 60
         PASS_REGULAR_EXPRESSION "CHRONOS-QEMU PASS"
         FAIL_REGULAR_EXPRESSION "FAIL")
 endif()

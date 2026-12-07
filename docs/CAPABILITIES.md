@@ -130,7 +130,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | Cortex-M SysTick (overflow-extended and RTOS-tick), PRIMASK/BASEPRI locks, compare-timer clockevent (CMSDK binding) | implemented+verified | QEMU mps2-an385/an386/an500 and microbit firmware. |
 | Cortex-M DWT cycle-counter clocksource | implemented | Host logic test only; QEMU does not model CYCCNT. |
 | Cortex-M0+/M3/M4/M7, Cortex-A9 bare-metal library builds | implemented+verified | M0+/M3/M4/M7 firmware under QEMU; Cortex-A9 under `arm-qemu-vexpress-a9` exercises global timer, private timer, and GIC PPI pending (status-poll path; no IRQ vectors yet). Sizes: `tools/ci/size_report.py`. |
-| Cortex-A9 MPCore global timer / private timer / GIC helpers | implemented+verified | Host logic tests with injected registers; QEMU vexpress-a9 MMIO smoke. timekeeper with injected regs on host; A9 QEMU timekeeper::init hang is a follow-up. |
+| Cortex-A9 MPCore global timer / private timer / GIC helpers | implemented+verified | Host logic tests; QEMU vexpress-a9 with VFP enable, VBAR IRQ delivery (PPI 27), timekeeper + cpsr_irq_lock. Firmware ~10 KiB text. |
 | FreeRTOS: critical-section/ISR/mutex locks, tick clocksource, tick-hook and tickless-idle driver | implemented+verified | FreeRTOS POSIX simulator port only. |
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
 | Zephyr: cycle clocksource (`k_cycle_get_64`), irq_lock/k_mutex, k_timer oneshot clockevent, timekeeper | implemented+verified | EXTRA_ZEPHYR_MODULES + `native_sim/native/64` smoke (`tools/ci/run_zephyr_native_sim.sh`, CHRONOS-ZEPHYR PASS). NCS/Zephyr 4.2.99 host toolchain. |

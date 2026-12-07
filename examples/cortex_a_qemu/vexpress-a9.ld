@@ -60,4 +60,9 @@ SECTIONS
     __stack_bottom__ = .;
     . = . + 64K;
     __stack_top__ = .;
+
+    . = ALIGN(16);
+    __irq_stack_bottom__ = .;
+    . = . + 4K;
+    __irq_stack_top__ = .;
 }

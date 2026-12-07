@@ -2,20 +2,20 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 //
 // Cortex-A9 under qemu-system-arm -M vexpress-a9: core arithmetic, global-timer
-// clocksource/clockevent (status poll), private timer, and GIC PPI enable.
-// Exception delivery is not taken (no vector table); Interrupt Status and GIC
-// pending/HPPIR prove the programming path. Angel semihosting prints PASS/FAIL.
+// clocksource/clockevent, private timer, GIC PPI, timekeeper, and IRQ delivery
+// via VBAR. Angel semihosting prints PASS/FAIL.
 //
-// timekeeper is exercised with injected A9 registers on the host
-// (chronos_adapter_cortex_a9_tests). Wiring it into this firmware currently hangs
-// inside timekeeper::init under QEMU A9 (follow-up).
+// Specs: DDI0407G (MPCore global/private timer, GIC map); Armv7-A ARM (VBAR,
+// CPACR/FPEXC for VFP). QEMU a9gtimer: (prescaler+1)*10 ns/tick → 100 MHz.
 
+#include "chronos/adapters/cortex_a9/cpsr_lock.hpp"
 #include "chronos/adapters/cortex_a9/gic.hpp"
 #include "chronos/adapters/cortex_a9/global_timer.hpp"
 #include "chronos/adapters/cortex_a9/private_timer.hpp"
 #include "chronos/adapters/cortex_a9/vexpress.hpp"
 #include "chronos/core/detail/civil.hpp"
 #include "chronos/core/time.hpp"
+#include "chronos/timekeeping/timekeeper.hpp"
 
 #include <atomic>
 #include <cstdint>
@@ -36,8 +36,7 @@ void semihost_write0(const char* msg) noexcept
     asm volatile("svc 0x00123456" : "+r"(r0), "+r"(r1) : : "memory", "cc");
 }
 
-/// Brief host-time pause (WRITE0 yields to QEMU so virtual time advances).
-void pause_dots(uint32_t n) noexcept
+void pause_host(uint32_t n) noexcept
 {
     for (uint32_t i = 0; i < n; ++i)
     {
@@ -61,6 +60,7 @@ void pause_dots(uint32_t n) noexcept
 }
 
 std::atomic<uint32_t> g_fires{0};
+std::atomic<uint32_t> g_irq_hits{0};
 
 struct recorder final : chronos::clockevent::clockevent_handler
 {
@@ -80,46 +80,78 @@ ca9::private_timer_clockevent<ca9::private_timer_mmio> g_pt_ce{g_cs, g_pt};
 ca9::gic_distributor_mmio g_dist{vex::k_gic_dist_base};
 ca9::gic_cpu_mmio g_cpu{vex::k_gic_cpu_base};
 ca9::gic_controller<ca9::gic_distributor_mmio, ca9::gic_cpu_mmio> g_gic{g_dist, g_cpu};
+ca9::cpsr_irq_lock g_lock{};
+chronos::timekeeping::timekeeper g_tk{g_cs, g_lock};
 recorder g_rec{};
 
 [[nodiscard]] bool wait_past(uint64_t until) noexcept
 {
-    for (uint32_t i = 0; i < 200U; ++i)
+    for (uint32_t i = 0; i < 500U; ++i)
     {
-        if (g_gt.counter() >= until)
+        const uint64_t now = g_gt.counter();
+        // Reading the counter advances QEMU's a9gtimer model and latches status.
+        if (now >= until || g_gt.status())
         {
-            return true;
+            return now >= until || g_gt.status();
         }
-        pause_dots(1);
+        pause_host(1);
     }
-    return false;
+    return g_gt.counter() >= until || g_gt.status();
 }
 
-[[nodiscard]] bool check_global_timer() noexcept
+[[nodiscard]] bool check_global_timer_and_timekeeper() noexcept
 {
     g_gt.set_control(0U);
     g_gt.set_control(ca9::k_gt_ctrl_timer_enable);
     const uint64_t a = g_gt.counter();
-    pause_dots(10);
+    pause_host(10);
     const uint64_t b = g_gt.counter();
     if (b <= a)
     {
-        semihost_write0("FAIL: global timer did not advance\n");
+        semihost_write0("\nFAIL: global timer did not advance\n");
         return false;
     }
     semihost_write0("\n  counter ok\n");
 
+    if (g_tk.init() != chronos::errc::ok)
+    {
+        semihost_write0("FAIL: timekeeper init\n");
+        return false;
+    }
+    const auto m0 = g_tk.monotonic_now();
+    pause_host(10);
+    g_tk.update();
+    if (g_tk.monotonic_now() <= m0)
+    {
+        semihost_write0("FAIL: monotonic did not advance\n");
+        return false;
+    }
+    semihost_write0("  timekeeper ok\n");
+
     g_fires.store(0, std::memory_order_relaxed);
     g_rec.last = 0;
     g_gt_ce.set_handler(&g_rec);
+    g_gt_ce.cancel();
     const uint64_t now = g_gt.counter();
-    const uint64_t deadline = now + 20'000U;
+    // Far enough that compare cannot race with programming skew under QEMU.
+    const uint64_t deadline = now + 100'000U;
     if (g_gt_ce.program(chronos::ticks{deadline}) != chronos::errc::ok)
     {
         semihost_write0("FAIL: global timer program\n");
         return false;
     }
-    if (!wait_past(deadline + 1U) || !g_gt.status())
+    if (!wait_past(deadline + 1U))
+    {
+        semihost_write0("FAIL: global timer wait timeout\n");
+        return false;
+    }
+    // Strict QEMU compare is (counter > compare); allow a few more ticks to latch status.
+    for (uint32_t i = 0; i < 50U && !g_gt.status(); ++i)
+    {
+        (void)g_gt.counter();
+        pause_host(1);
+    }
+    if (!g_gt.status())
     {
         semihost_write0("FAIL: global timer status timeout\n");
         return false;
@@ -130,7 +162,7 @@ recorder g_rec{};
         semihost_write0("FAIL: global timer clockevent\n");
         return false;
     }
-    semihost_write0("  clockevent ok\n");
+    semihost_write0("  clockevent (poll) ok\n");
     return true;
 }
 
@@ -152,7 +184,7 @@ recorder g_rec{};
     }
     for (uint32_t i = 0; i < 50U && !g_pt.status(); ++i)
     {
-        pause_dots(1);
+        pause_host(1);
     }
     if (!g_pt.status())
     {
@@ -169,44 +201,61 @@ recorder g_rec{};
     return true;
 }
 
-[[nodiscard]] bool check_gic() noexcept
+[[nodiscard]] bool check_irq_delivery() noexcept
 {
     g_gic.enable();
     g_gic.enable_irq(vex::k_global_timer_ppi);
 
+    g_fires.store(0, std::memory_order_relaxed);
+    g_irq_hits.store(0, std::memory_order_relaxed);
+    g_rec.last = 0;
+    g_gt_ce.set_handler(&g_rec);
+
     const uint64_t deadline = g_gt.counter() + 30'000U;
     if (g_gt_ce.program(chronos::ticks{deadline}) != chronos::errc::ok)
     {
-        semihost_write0("FAIL: gic path program\n");
+        semihost_write0("FAIL: irq path program\n");
         return false;
     }
-    if (!wait_past(deadline + 1U) || !g_gt.status())
+
+    // Unmask IRQs; the VBAR IRQ stub calls chronos_a9_irq_c.
+    __asm volatile("cpsie i" ::: "memory");
+
+    for (uint32_t i = 0; i < 200U && g_irq_hits.load(std::memory_order_relaxed) == 0U; ++i)
     {
-        semihost_write0("FAIL: gic path status timeout\n");
+        pause_host(1);
+    }
+    __asm volatile("cpsid i" ::: "memory");
+
+    if (g_irq_hits.load(std::memory_order_relaxed) == 0U)
+    {
+        semihost_write0("FAIL: IRQ not delivered\n");
         return false;
     }
-    bool saw = false;
-    for (uint32_t i = 0; i < 50U; ++i)
+    if (g_fires.load(std::memory_order_relaxed) == 0U)
     {
-        if (g_gic.irq_pending(vex::k_global_timer_ppi) ||
-            g_gic.highest_pending() == vex::k_global_timer_ppi)
-        {
-            saw = true;
-            break;
-        }
-        pause_dots(1);
-    }
-    g_gt_ce.on_interrupt();
-    if (!saw)
-    {
-        semihost_write0("FAIL: GIC did not show global-timer PPI pending\n");
+        semihost_write0("FAIL: IRQ handler did not fire clockevent\n");
         return false;
     }
-    semihost_write0("  GIC ok\n");
+    semihost_write0("  IRQ delivery ok\n");
     return true;
 }
 
 } // namespace
+
+extern "C" void chronos_a9_irq_c(void)
+{
+    const uint32_t irq = g_gic.acknowledge();
+    if (irq == vex::k_global_timer_ppi)
+    {
+        g_irq_hits.fetch_add(1, std::memory_order_relaxed);
+        g_gt_ce.on_interrupt();
+    }
+    if (irq < 1020U)
+    {
+        g_gic.end(irq);
+    }
+}
 
 extern "C" int main()
 {
@@ -215,9 +264,9 @@ extern "C" int main()
         semihost_write0("CHRONOS-QEMU FAIL: core arithmetic\n");
         return 1;
     }
-    if (!check_global_timer())
+    if (!check_global_timer_and_timekeeper())
     {
-        semihost_write0("CHRONOS-QEMU FAIL: global timer\n");
+        semihost_write0("CHRONOS-QEMU FAIL: global timer/timekeeper\n");
         return 1;
     }
     if (!check_private_timer())
@@ -225,9 +274,9 @@ extern "C" int main()
         semihost_write0("CHRONOS-QEMU FAIL: private timer\n");
         return 1;
     }
-    if (!check_gic())
+    if (!check_irq_delivery())
     {
-        semihost_write0("CHRONOS-QEMU FAIL: GIC\n");
+        semihost_write0("CHRONOS-QEMU FAIL: IRQ\n");
         return 1;
     }
     semihost_write0("CHRONOS-QEMU PASS\n");
