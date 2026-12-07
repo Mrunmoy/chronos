@@ -191,8 +191,8 @@ Modules live under `src/<module>/` with headers in `include/chronos/<module>/`.
    - A wall-clock endurance soak (the current stress tests are simulated time).
    - A test for removing a clockevent handler while an expiry races it.
 8. **Protocol gaps.** These are documented as unsupported; implement only if justified.
-   - NTP: interleaved mode (RFC 9769); NTS has no tests yet (use a toy AEAD); RFC 8573 CMAC is an
-     interface only.
+   - NTP: interleaved mode (RFC 9769); NTS client fields have unit/fuzz/sim-peer tests (toy AEAD);
+     NTS-KE/TLS and server side remain out of tree; RFC 8573 CMAC is an interface only.
    - PTP: boundary clock, transparent clock, 802.1AS, unicast negotiation, management. The spec says
      "investigate" these, and they are paywalled.
    - GNSS: sub-second pulse labelling, vendor binary protocols.
