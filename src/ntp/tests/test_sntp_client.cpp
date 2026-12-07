@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
+
 namespace chronos::ntp
 {
 namespace
@@ -208,14 +211,18 @@ TEST_F(sntp_fixture, malformed_and_wrong_mode_packets_are_rejected)
     start();
     ASSERT_GE(client.service(), clock.mono);
     std::vector<uint8_t> resp = reply_for_last(milliseconds{10});
+    ASSERT_EQ(resp.size(), 48U);
     transport.deliver(k_server, std::span<const uint8_t>{resp.data(), 47});
     EXPECT_EQ(client.stats().malformed, 1U);
-    std::vector<uint8_t> wrong = resp;
+    // Fixed-size copies: GCC's -Wnull-dereference cannot see through std::vector copies.
+    std::array<uint8_t, 48> wrong{};
+    std::copy_n(resp.begin(), wrong.size(), wrong.begin());
     wrong[0] = static_cast<uint8_t>((wrong[0] & 0xF8U) | 3U); // client mode
-    transport.deliver(k_server, wrong);
-    std::vector<uint8_t> v5 = resp;
+    transport.deliver(k_server, std::span<const uint8_t>{wrong});
+    std::array<uint8_t, 48> v5{};
+    std::copy_n(resp.begin(), v5.size(), v5.begin());
     v5[0] = static_cast<uint8_t>((v5[0] & 0xC7U) | (5U << 3U));
-    transport.deliver(k_server, v5);
+    transport.deliver(k_server, std::span<const uint8_t>{v5});
     std::vector<uint8_t> zero_xmt = resp;
     std::fill(zero_xmt.begin() + 40, zero_xmt.end(), 0);
     transport.deliver(k_server, zero_xmt);
