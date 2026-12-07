@@ -71,6 +71,10 @@ server_engine::verdict server_engine::rate_check(const sync::endpoint& from,
     }
     if (slot == nullptr)
     {
+        if (oldest == nullptr)
+        {
+            return verdict::allow; // unreachable: the table is non-empty
+        }
         slot = oldest;
         if (slot->used)
         {
