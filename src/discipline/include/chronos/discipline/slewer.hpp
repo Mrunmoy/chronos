@@ -17,8 +17,10 @@
 /// function of monotonic time, which lets the discipline translate measurements taken at an
 /// earlier instant into the current correction frame.
 ///
-/// The applied phase is accounted in disciplined-monotonic time; the error of that against
-/// the raw timeline is |slew| * |frequency| (< 2.5e-7 of the slewed amount at 500 ppm).
+/// The applied phase is accounted in disciplined-monotonic time, which itself runs at
+/// (1 + total frequency) against true time: the accounted phase is off by a relative
+/// |base + slew| (at most 5e-4 of the slewed amount with a 500 ppm clock). Inside the
+/// discipline loop that residue is simply measured and corrected by the next sample.
 ///
 /// settle() must be called at (or soon after) next_event(); a late call lets the slew run past
 /// zero by slew * lateness, which is accounted for (the pending value then changes sign and is

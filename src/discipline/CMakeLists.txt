@@ -5,6 +5,9 @@ option(CHRONOS_DISCIPLINE_FLOAT "Build the optional floating-point servo variant
 
 set(_discipline_sources
     clock_control.cpp
+    discipline.cpp
+    intersection.cpp
+    outlier_filter.cpp
     servo.cpp
     slewer.cpp
     temperature.cpp)
