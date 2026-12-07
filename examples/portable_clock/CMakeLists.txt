@@ -16,7 +16,7 @@ if(NOT CMAKE_CROSSCOMPILING)
 endif()
 
 if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
-   OR NOT TARGET chronos::compat_newlib
+   OR NOT TARGET chronos::compat_newlib OR NOT TARGET chronos::board_mps2
    OR NOT CHRONOS_ARM_CPU MATCHES "^cortex-m(4|7)$")
     return()
 endif()
@@ -26,7 +26,7 @@ if(NOT TARGET chronos_example_mps2_board)
 endif()
 
 # newlib-nano stdio allocates the stdout buffer, so this firmware has a small static heap.
-chronos_mps2_firmware(portable_clock_mps2 SOURCES portable_clock.cpp SBRK arena)
+chronos_mps2_std_firmware(portable_clock_mps2 SOURCES portable_clock.cpp SBRK arena)
 chronos_apply_warnings(portable_clock_mps2)
 
 enable_testing()

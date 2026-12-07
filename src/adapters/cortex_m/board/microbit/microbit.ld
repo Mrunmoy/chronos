@@ -56,5 +56,7 @@ SECTIONS
         __end__ = .;
     } > RAM
 
+    /* The stack is the rest of RAM above .bss (painted by startup.c). */
+    __stack_bottom__ = __bss_end__;
     __stack_top__ = ORIGIN(RAM) + LENGTH(RAM);
 }

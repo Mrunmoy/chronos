@@ -12,15 +12,16 @@
 
 extern "C"
 {
-extern uint32_t __stack[];        // NOLINT(bugprone-reserved-identifier): picolibc.ld
-extern uint32_t __stack_bottom[]; // NOLINT(bugprone-reserved-identifier): --defsym
+extern uint32_t __stack[];          // NOLINT(bugprone-reserved-identifier): picolibc.ld
+extern uint32_t __stack_bottom__[]; // NOLINT(bugprone-reserved-identifier): --defsym
 void _start();
-void board_init();
-void board_exit(int code);
-void systick_handler();
-void timer0_irq_handler();
-void timer1_irq_handler();
-void fault_handler();
+// Board hooks and handlers (board/board.cpp, kit naming).
+void chronos_board_init();
+[[noreturn]] void chronos_board_exit(int code);
+[[noreturn]] void chronos_board_fault();
+void SysTick_Handler();
+void TIMER0_IRQHandler();
+void TIMER1_IRQHandler();
 }
 
 namespace
@@ -28,9 +29,14 @@ namespace
 
 using handler = void (*)();
 
+void fault_handler()
+{
+    chronos_board_fault();
+}
+
 void unused_irq()
 {
-    fault_handler();
+    chronos_board_fault();
 }
 
 // Paint the part of the stack below the current frame, before any application code runs.
@@ -38,7 +44,7 @@ void unused_irq()
 {
     uint32_t marker = 0;
     auto* limit = &marker - 16; // stay clear of this frame
-    for (uint32_t* p = __stack_bottom; p < limit; ++p)
+    for (uint32_t* p = __stack_bottom__; p < limit; ++p)
     {
         *p = 0xC5C5C5C5U;
     }
@@ -47,7 +53,7 @@ void unused_irq()
 [[gnu::constructor(102)]] void init_board_before_main()
 {
     paint_stack();
-    board_init();
+    chronos_board_init();
 }
 
 } // namespace
@@ -59,9 +65,9 @@ extern "C" [[gnu::used, gnu::section(".data.init.enter")]] const handler __inter
     fault_handler, fault_handler, fault_handler, fault_handler, fault_handler,
     nullptr, nullptr, nullptr, nullptr,
     fault_handler, fault_handler, nullptr, fault_handler,
-    systick_handler,
+    SysTick_Handler,
     unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq,
-    timer0_irq_handler, timer1_irq_handler, unused_irq, unused_irq,
+    TIMER0_IRQHandler, TIMER1_IRQHandler, unused_irq, unused_irq,
     unused_irq, unused_irq, unused_irq, unused_irq,
     unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq,
     unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq, unused_irq,
@@ -69,11 +75,7 @@ extern "C" [[gnu::used, gnu::section(".data.init.enter")]] const handler __inter
 
 extern "C" [[noreturn]] void _exit(int code)
 {
-    board_exit(code);
-    for (;;)
-    {
-        asm volatile("wfi");
-    }
+    chronos_board_exit(code);
 }
 
 extern "C" uint32_t board_sbrk_calls()
