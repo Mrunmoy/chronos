@@ -19,8 +19,8 @@
           "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang" } },
         { "name": "clang-release", "inherits": "base", "displayName": "Host Clang Release",
           "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang" } },
-        { "name": "asan", "inherits": "base", "displayName": "ASan + UBSan (Clang)",
-          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_ENABLE_SANITIZERS": "ON" } },
+        { "name": "asan", "inherits": "base", "displayName": "ASan + UBSan (Clang), with the optional floating-point servo",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_ENABLE_SANITIZERS": "ON", "CHRONOS_DISCIPLINE_FLOAT": "ON" } },
         { "name": "tsan", "inherits": "base", "displayName": "ThreadSanitizer (Clang)",
           "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_C_COMPILER": "clang", "CHRONOS_ENABLE_TSAN": "ON" } },
         { "name": "coverage", "inherits": "base", "displayName": "GCC coverage",
@@ -48,6 +48,9 @@
           "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc", "CHRONOS_BUILD_EXAMPLES": "OFF" } },
         { "name": "bench", "inherits": "base", "displayName": "Host benchmarks (GCC Release, no tests)",
           "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc", "CHRONOS_BUILD_TESTS": "OFF", "CHRONOS_BUILD_EXAMPLES": "OFF", "CHRONOS_BUILD_BENCHMARKS": "ON" } },
+        { "name": "integration", "inherits": "base", "displayName": "RTOS simulator ports and NTP/PTP daemon interop (needs root, daemons, kernel checkouts)",
+          "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc", "CHRONOS_BUILD_EXAMPLES": "OFF", "CHRONOS_INTEROP_TESTS": "ON",
+                              "CHRONOS_FREERTOS_KERNEL_DIR": "$env{CHRONOS_FREERTOS_KERNEL_DIR}", "CHRONOS_THREADX_DIR": "$env{CHRONOS_THREADX_DIR}" } },
         { "name": "profile-minimal", "inherits": "base", "displayName": "Minimal profile",
           "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CHRONOS_PROFILE": "minimal" } },
         { "name": "profile-standalone", "inherits": "base",
@@ -73,7 +76,8 @@
         { "name": "arm-cortex-a9", "configurePreset": "arm-cortex-a9" },
         { "name": "arm-qemu-mps2", "configurePreset": "arm-qemu-mps2" },
         { "name": "stress", "configurePreset": "stress" },
-        { "name": "bench", "configurePreset": "bench" }
+        { "name": "bench", "configurePreset": "bench" },
+        { "name": "integration", "configurePreset": "integration" }
     ],
     "testPresets": [
         { "name": "test-base", "hidden": true, "output": { "outputOnFailure": true },
@@ -90,6 +94,9 @@
         { "name": "stress", "displayName": "Accelerated simulation and randomized stress runs (label stress)",
           "configurePreset": "stress", "configuration": "stress",
           "output": { "outputOnFailure": true },
-          "filter": { "include": { "label": "stress" } } }
+          "filter": { "include": { "label": "stress" } } },
+        { "name": "integration", "displayName": "RTOS ports and daemon interop (labels freertos, threadx, interop)",
+          "configurePreset": "integration", "output": { "outputOnFailure": true },
+          "filter": { "include": { "label": "^(freertos|threadx|interop)$" } } }
     ]
 }
