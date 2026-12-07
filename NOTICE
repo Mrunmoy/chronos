@@ -1,0 +1,25 @@
+# NOTICE
+
+Chronos is MIT-licensed (see `LICENSE`). The following third-party material appears in this
+repository under its own terms. It is not part of the Chronos library ABI.
+
+## Tests and data
+
+- gpsd NMEA excerpts in `src/gnss/tests/gpsd_nmea_excerpts.inc` — copied from the GPSD project
+  (https://gitlab.com/gpsd/gpsd), BSD-2-Clause. Expected parse outcomes are Chronos's own.
+- linuxptp capture corpora under `fuzz/ptp/corpus_*` — packet captures used as test inputs only.
+  linuxptp itself is GPL-2.0; no linuxptp source is copied into Chronos.
+
+## Algorithms
+
+- Proleptic Gregorian day-number algorithms in `src/core/include/chronos/core/detail/civil.hpp`
+  follow Howard Hinnant's public-domain "chrono-Compatible Low-Level Date Algorithms", widened to
+  int64 years.
+
+## Fetched, not vendored
+
+- FreeRTOS and ThreadX kernels used by adapter integration tests are fetched at build/test time
+  when configured; they are not committed here and keep their own licences.
+- Optional reference texts under `references/specs/` keep the terms recorded in
+  `references/specs/README.md` and `tools/specs/manifest.json`. GPL documentation there is for
+  reading only; Chronos does not copy GPL code into the library.

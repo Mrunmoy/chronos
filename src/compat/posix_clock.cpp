@@ -6,10 +6,12 @@
 #include "chronos/compat/clock_api.hpp"
 #include "chronos/compat/registry.hpp"
 #include "chronos/core/arithmetic.hpp"
+#include "chronos/core/detail/civil.hpp"
+
+#include <sys/time.h>
 
 #include <cerrno>
 #include <cstdint>
-#include <sys/time.h>
 
 namespace chronos::compat
 {
@@ -22,17 +24,15 @@ namespace
 constexpr int64_t k_ns_per_s = 1'000'000'000;
 constexpr int64_t k_ns_per_us = 1'000;
 
-[[nodiscard]] int64_t floor_div(int64_t n, int64_t d) noexcept
-{
-    const int64_t q = n / d;
-    return ((n % d) != 0 && n < 0) ? q - 1 : q;
-}
+using core::detail::floor_div;
+using core::detail::floor_mod;
 
 void to_timespec(nanoseconds ns, timespec& ts) noexcept
 {
     const int64_t s = floor_div(ns.count(), k_ns_per_s);
     ts.tv_sec = static_cast<time_t>(s);
-    ts.tv_nsec = static_cast<long>(ns.count() - (s * k_ns_per_s));
+    // floor_mod avoids the INT64_MIN overflow of reconstructing the remainder by multiply.
+    ts.tv_nsec = static_cast<long>(floor_mod(ns.count(), k_ns_per_s));
 }
 
 // Rejects tv_nsec outside [0, 1e9) and values beyond the int64 nanosecond range.
@@ -53,8 +53,7 @@ void to_timespec(nanoseconds ns, timespec& ts) noexcept
 
 [[nodiscard]] bool is_monotonic_domain(clock_id id) noexcept
 {
-    return id == clock_id::monotonic || id == clock_id::raw_monotonic ||
-           id == clock_id::boottime;
+    return id == clock_id::monotonic || id == clock_id::raw_monotonic || id == clock_id::boottime;
 }
 
 // One wait loop for every sleep: convert the remaining distance on @p id into a monotonic
@@ -175,16 +174,16 @@ int to_errno(errc e) noexcept
 {
     switch (e)
     {
-    case errc::ok: return 0;
-    case errc::unavailable: return ENOSYS;
-    case errc::unsynchronised:
-    case errc::retry:
-    case errc::busy:
-    case errc::would_block:
-    case errc::no_resources: return EAGAIN;
-    case errc::rejected: return EPERM;
-    case errc::cancelled: return EINTR;
-    default: return EINVAL;
+        case errc::ok: return 0;
+        case errc::unavailable: return ENOSYS;
+        case errc::unsynchronised:
+        case errc::retry:
+        case errc::busy:
+        case errc::would_block:
+        case errc::no_resources: return EAGAIN;
+        case errc::rejected: return EPERM;
+        case errc::cancelled: return EINTR;
+        default: return EINVAL;
     }
 }
 
@@ -249,10 +248,10 @@ extern "C" int chronos_gettimeofday(struct timeval* tv)
     {
         return compat::to_errno(t.error());
     }
-    const int64_t us = compat::floor_div(t.value().count(), compat::k_ns_per_us);
-    const int64_t s = compat::floor_div(us, 1'000'000);
+    const int64_t us = chronos::core::detail::floor_div(t.value().count(), compat::k_ns_per_us);
+    const int64_t s = chronos::core::detail::floor_div(us, 1'000'000);
     tv->tv_sec = static_cast<time_t>(s);
-    tv->tv_usec = static_cast<suseconds_t>(us - (s * 1'000'000));
+    tv->tv_usec = static_cast<suseconds_t>(chronos::core::detail::floor_mod(us, 1'000'000));
     return 0;
 }
 
@@ -267,7 +266,8 @@ extern "C" int chronos_time(time_t* out)
     {
         return compat::to_errno(t.error());
     }
-    *out = static_cast<time_t>(compat::floor_div(t.value().count(), compat::k_ns_per_s));
+    *out = static_cast<time_t>(
+        chronos::core::detail::floor_div(t.value().count(), compat::k_ns_per_s));
     return 0;
 }
 

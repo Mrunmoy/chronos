@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/compat/posix_clock.h"
-
 #include "chronos/compat/clock_api.hpp"
+#include "chronos/compat/posix_clock.h"
 #include "chronos/compat/timekeeper_clock.hpp"
+#include "chronos/core/detail/civil.hpp"
 #include "chronos/test/manual_counter.hpp"
-
 #include "fakes.hpp"
 
 #include <gtest/gtest.h>
+#include <sys/time.h>
 
 #include <cerrno>
-#include <sys/time.h>
+#include <limits>
 
 namespace chronos::compat
 {
@@ -98,6 +98,27 @@ TEST(posix_clock, values_before_the_epoch_are_floored)
     time_t t = 0;
     ASSERT_EQ(chronos_time(&t), 0);
     EXPECT_EQ(t, -1);
+}
+
+// Far-negative nanosecond counts must still floor into a non-negative sub-second field
+// without reconstructing the remainder by multiplication (INT64_MIN hazard).
+TEST(posix_clock, extreme_negative_nanoseconds_floor_without_overflow)
+{
+    constexpr int64_t k_value = std::numeric_limits<int64_t>::min() + 5;
+    test::fake_provider p;
+    p.set(clock_id::realtime, k_value);
+    test::registration_guard g(&p, nullptr, nullptr);
+
+    timespec ts{};
+    ASSERT_EQ(chronos_clock_gettime(CLOCK_REALTIME, &ts), 0);
+    EXPECT_EQ(ts.tv_sec, core::detail::floor_div(k_value, k_s));
+    EXPECT_EQ(ts.tv_nsec, core::detail::floor_mod(k_value, k_s));
+
+    timeval tv{};
+    ASSERT_EQ(chronos_gettimeofday(&tv), 0);
+    const int64_t us = core::detail::floor_div(k_value, 1'000);
+    EXPECT_EQ(tv.tv_sec, core::detail::floor_div(us, 1'000'000));
+    EXPECT_EQ(tv.tv_usec, core::detail::floor_mod(us, 1'000'000));
 }
 
 TEST(posix_clock, gettimeofday_and_time_truncate_realtime)
