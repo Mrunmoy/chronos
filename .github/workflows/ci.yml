@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+#
+# Every job runs a script from tools/ci/ so it can be reproduced locally with the same command.
+# Toolchains come from tools/setup/ubuntu.sh (apt); Nix is exercised separately (nix.yml).
+
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHRONOS_JOBS: "4"
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 400M
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+
+jobs:
+  preset:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        preset:
+          - host-debug
+          - clang-debug
+          - asan
+          - tsan
+          - coverage
+          - aarch64-linux
+          - arm-cortex-m0plus
+          - arm-cortex-m4
+          - arm-cortex-m7
+          - arm-cortex-a9
+          - arm-qemu-mps2
+          - arm-qemu-mps2-m3
+          - arm-qemu-mps2-m7
+          - arm-qemu-microbit
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: |
+          sudo tools/setup/ubuntu.sh --no-interop
+          sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.preset }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.preset }}-
+      - name: Configure, build and test
+        run: tools/ci/run_preset.sh ${{ matrix.preset }}
+      - name: Upload coverage report
+        if: matrix.preset == 'coverage'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/coverage/report/
+      - name: Upload test log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-log-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/Testing/Temporary/
+          if-no-files-found: ignore
+
+  fuzz-smoke:
+    name: fuzz smoke (60 s per harness)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: |
+          sudo tools/setup/ubuntu.sh --no-interop
+          sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-fuzz-${{ github.sha }}
+          restore-keys: ccache-fuzz-
+      - name: Build and run every harness
+        run: tools/ci/fuzz_smoke.sh 60
+      - name: Upload crash inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-artifacts
+          path: build/fuzz/artifacts/
+          if-no-files-found: ignore

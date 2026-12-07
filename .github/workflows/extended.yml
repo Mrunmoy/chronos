@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+#
+# Longer runs that do not gate every push: accelerated stress simulations (ctest label "stress")
+# and host benchmarks. Weekly and on demand.
+
+name: extended
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      stress_scale:
+        description: "CHRONOS_STRESS_SCALE (multiplies simulated durations)"
+        default: "1"
+
+permissions:
+  contents: read
+
+env:
+  CHRONOS_JOBS: "4"
+
+jobs:
+  stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CHRONOS_STRESS_SCALE: ${{ github.event.inputs.stress_scale || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: sudo tools/setup/ubuntu.sh --no-interop
+      - name: Stress runs
+        run: tools/ci/run_preset.sh stress
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-log
+          path: build/stress/Testing/Temporary/
+          if-no-files-found: ignore
+
+  benchmarks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: sudo tools/setup/ubuntu.sh --no-interop
+      - name: Run benchmarks
+        run: tools/ci/run_benchmarks.sh | tee benchmarks.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: benchmarks.md
+
+  integration:
+    # FreeRTOS and ThreadX adapters on their POSIX/Linux simulator ports, NTP interop against
+    # chronyd and ntpd, PTP interop against ptp4l over a veth pair. Runs as root (network
+    # namespaces, port 123).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains and daemons
+        run: sudo tools/setup/ubuntu.sh
+      - name: RTOS ports and interop
+        run: |
+          eval "$(tools/ci/fetch_rtos_sources.sh "$RUNNER_TEMP/rtos")"
+          sudo --preserve-env=CHRONOS_FREERTOS_KERNEL_DIR,CHRONOS_THREADX_DIR,CHRONOS_JOBS \
+            tools/ci/run_preset.sh integration

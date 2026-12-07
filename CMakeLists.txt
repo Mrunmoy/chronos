@@ -48,6 +48,9 @@ endif()
 if(CHRONOS_BUILD_FUZZ)
     add_subdirectory(fuzz)
 endif()
+if(CHRONOS_BUILD_BENCHMARKS)
+    add_subdirectory(bench)
+endif()
 
 # Bare-metal builds audit every library archive and the header-template probe as part of the
 # build (host builds do it in the symbol_audit test, added with the other tests).
