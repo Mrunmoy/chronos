@@ -87,3 +87,16 @@ function(chronos_add_test name)
     include(GoogleTest)
     gtest_discover_tests(${name} DISCOVERY_TIMEOUT 60 PROPERTIES LABELS "${ARG_LABELS};unit")
 endfunction()
+
+# Add every immediate subdirectory of the current source dir that has a CMakeLists.txt, so
+# independent components can be added without editing a shared list.
+function(chronos_add_child_directories)
+    file(GLOB _children LIST_DIRECTORIES true RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/*")
+    list(SORT _children)
+    foreach(_c IN LISTS _children)
+        if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${_c}" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_c}/CMakeLists.txt"
+           AND NOT _c STREQUAL "support")
+            add_subdirectory(${_c})
+        endif()
+    endforeach()
+endfunction()
