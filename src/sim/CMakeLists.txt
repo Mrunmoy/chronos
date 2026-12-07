@@ -13,7 +13,9 @@ add_library(chronos_sim STATIC
     oscillator.cpp
     sim_clocksource.cpp
     sim_clockevent.cpp
-    clocks.cpp)
+    clocks.cpp
+    network.cpp
+    sim_transport.cpp)
 target_include_directories(chronos_sim PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_compile_features(chronos_sim PUBLIC cxx_std_20)
