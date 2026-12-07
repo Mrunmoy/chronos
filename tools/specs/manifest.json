@@ -1,0 +1,1968 @@
+{
+  "schema": 1,
+  "retrieved": "2026-12-07",
+  "description": "Chronos reference manifest. Status: downloaded = cached by tools/specs/fetch.py with pinned SHA-256; paywalled = not acquired by owner decision; blocked-by-host = host refuses automated download; not-applicable = recorded for relationships or as an implementation reference, nothing to fetch.",
+  "specs": [
+    {
+      "id": "rfc5905",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol Version 4: Protocol and Algorithms Specification",
+      "revision": "RFC 5905, June 2010 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc5905",
+      "rfc": 5905,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc5905.txt",
+          "file": "rfc5905.txt",
+          "sha256": "8b7abd903c60202e2953ee012fefa6916666c3b0c71825c748cdd262024fb268",
+          "bytes": 241096
+        }
+      ],
+      "obsoletes": [
+        "RFC1305",
+        "RFC4330"
+      ],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [
+        "RFC7822",
+        "RFC8573",
+        "RFC9109",
+        "RFC9748",
+        "RFC9769"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc5905",
+        "exist": true,
+        "summary": "41 reports: 15 verified (9 technical, 6 editorial), 17 held for document update, 6 reported (unreviewed), 3 rejected. Verified technical errata must be applied when implementing the on-wire protocol and clock filter/select algorithms.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 768 (UDP)",
+        "RFC 791 (IPv4)",
+        "RFC 793 (TCP)",
+        "RFC 1321 (MD5)",
+        "RFC 2119"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp",
+        "sync",
+        "discipline",
+        "calendar"
+      ],
+      "notes": "Primary NTPv4 reference. Appendix A skeleton code is informative; Chronos does not copy it."
+    },
+    {
+      "id": "rfc1305",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol (Version 3) Specification, Implementation and Analysis",
+      "revision": "RFC 1305, March 1992 (Historic)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc1305",
+      "rfc": 1305,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc1305.txt",
+          "file": "rfc1305.txt",
+          "sha256": "60988c658f503f664cd1238febbd4629dd7bfc574567ebb940b75a59f5848119",
+          "bytes": 307085
+        }
+      ],
+      "obsoletes": [
+        "RFC958",
+        "RFC1059",
+        "RFC1119"
+      ],
+      "obsoleted_by": [
+        "RFC5905"
+      ],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc1305",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Historical; used only for NTPv3 interoperability (version 3 packets)."
+    },
+    {
+      "id": "rfc2030",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Simple Network Time Protocol (SNTP) Version 4 for IPv4, IPv6 and OSI",
+      "revision": "RFC 2030, October 1996 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc2030",
+      "rfc": 2030,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc2030.txt",
+          "file": "rfc2030.txt",
+          "sha256": "a8ab6d00a5e249385742c6d320b06ff795763db5020a63cfe5f94909bceb6467",
+          "bytes": 48620
+        }
+      ],
+      "obsoletes": [
+        "RFC1769"
+      ],
+      "obsoleted_by": [
+        "RFC4330"
+      ],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc2030",
+        "exist": true,
+        "summary": "7 reports: 3 verified (2 technical, 1 editorial), 4 held for document update.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Historical SNTP; interoperability reference only."
+    },
+    {
+      "id": "rfc4330",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Simple Network Time Protocol (SNTP) Version 4 for IPv4, IPv6 and OSI",
+      "revision": "RFC 4330, February 2006 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc4330",
+      "rfc": 4330,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc4330.txt",
+          "file": "rfc4330.txt",
+          "sha256": "e0a5344883d62f9ff58a6cf3a44398bda097badd3013236fab47ea7fdc25bc33",
+          "bytes": 67930
+        }
+      ],
+      "obsoletes": [
+        "RFC1769",
+        "RFC2030"
+      ],
+      "obsoleted_by": [
+        "RFC5905"
+      ],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc4330",
+        "exist": true,
+        "summary": "4 reports: 2 verified technical, 2 rejected.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Obsoleted by RFC 5905 (SNTP is now RFC 5905 section 14). Kept for client behaviour and interop with deployed SNTP servers."
+    },
+    {
+      "id": "rfc7822",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol Version 4 (NTPv4) Extension Fields",
+      "revision": "RFC 7822, March 2016 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc7822",
+      "rfc": 7822,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc7822.txt",
+          "file": "rfc7822.txt",
+          "sha256": "0c0a7b2d6ef27fbd0f27cf25e5b88358e7e9d9614ea83dbf418acd7c3f361f6e",
+          "bytes": 15759
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5905"
+      ],
+      "updated_by": [
+        "RFC9748"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc7822",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 2119"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ]
+    },
+    {
+      "id": "rfc8573",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Message Authentication Code for the Network Time Protocol",
+      "revision": "RFC 8573, June 2019 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8573",
+      "rfc": 8573,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8573.txt",
+          "file": "rfc8573.txt",
+          "sha256": "acb139faf1cc1af44a9e6eb6757d431b6a54cb5632d6822534c30e88ea1fbfe3",
+          "bytes": 10055
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5905"
+      ],
+      "updated_by": [
+        "RFC9748"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8573",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 4493 (AES-CMAC)",
+        "NIST SP 800-38B",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Deprecates MD5 for NTP symmetric-key MAC; AES-128-CMAC recommended. Chronos exposes a MAC interface and implements no cipher itself."
+    },
+    {
+      "id": "rfc9109",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol Version 4: Port Randomization",
+      "revision": "RFC 9109, August 2021 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc9109",
+      "rfc": 9109,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc9109.txt",
+          "file": "rfc9109.txt",
+          "sha256": "c410d99a1e513a20241a7ec20f6c62f190a20133b819deb150222f8cc17dee44",
+          "bytes": 20815
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5905"
+      ],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc9109",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 6056",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp",
+        "sync",
+        "adapters"
+      ],
+      "notes": "Client source-port randomisation is a transport/adapter obligation; the protocol module must not assume source port 123."
+    },
+    {
+      "id": "rfc9748",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Updating the NTP Registries",
+      "revision": "RFC 9748, March 2025 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc9748",
+      "rfc": 9748,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc9748.txt",
+          "file": "rfc9748.txt",
+          "sha256": "3d7df02fc6c0047181871564a6b7d8523a5103f858fef6e7bf22d33059fa081e",
+          "bytes": 23328
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5905",
+        "RFC5906",
+        "RFC7821",
+        "RFC7822",
+        "RFC8573"
+      ],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc9748",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 5906",
+        "RFC 7821",
+        "RFC 7822",
+        "RFC 8126",
+        "RFC 8573",
+        "RFC 8915"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Defines the IANA registries (reference identifiers, kiss codes, extension field types) that NTP code tables must follow."
+    },
+    {
+      "id": "rfc9769",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "NTP Interleaved Modes",
+      "revision": "RFC 9769, May 2025 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc9769",
+      "rfc": 9769,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc9769.txt",
+          "file": "rfc9769.txt",
+          "sha256": "e3804bde45c57d17c206dcbac15ff6bc2b21396e4930ec3245c44d3f625f39c3",
+          "bytes": 33987
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5905"
+      ],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc9769",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Published from draft-ietf-ntp-interleaved-modes-08."
+    },
+    {
+      "id": "rfc10030",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol (NTP) over the Precision Time Protocol (PTP)",
+      "revision": "RFC 10030, August 2026 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc10030",
+      "rfc": 10030,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc10030.txt",
+          "file": "rfc10030.txt",
+          "sha256": "b5339e1ffb89bf7d0bc3aa40ea1c8fd33b6a0634eebadfc5ac8796856682dbd6",
+          "bytes": 26937
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc10030",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 7822",
+        "IEEE 1588-2019 (paywalled)",
+        "RFC 8126",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp",
+        "ptp"
+      ],
+      "notes": "Published from draft-ietf-ntp-over-ptp-08. Normatively references IEEE 1588-2019, which is not acquired; PTP message framing for this transport is therefore unverified against the IEEE text."
+    },
+    {
+      "id": "rfc8633",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol Best Current Practices",
+      "revision": "RFC 8633, July 2019 (Best Current Practice)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8633",
+      "rfc": 8633,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8633.txt",
+          "file": "rfc8633.txt",
+          "sha256": "fb275c82378be983511db4fcd533a92a54028c7762be2d9bc0d6fa5c06dc5a84",
+          "bytes": 60651
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8633",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 2827",
+        "RFC 4085",
+        "RFC 4786",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp",
+        "sync"
+      ],
+      "notes": "BCP 223. Drives: no hard-coded public servers (RFC 4085), minimum poll intervals, Autokey not to be used, leap-second handling."
+    },
+    {
+      "id": "rfc8915",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Security for the Network Time Protocol",
+      "revision": "RFC 8915, October 2020 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8915",
+      "rfc": 8915,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8915.txt",
+          "file": "rfc8915.txt",
+          "sha256": "c92a3ce4d1984b4c13f1cdf74d6f76c42b0fd34b2c1b71f5dd4f7d1cc641f57d",
+          "bytes": 88437
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8915",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905",
+        "RFC 7822",
+        "RFC 8446 (TLS 1.3, obsoleted by RFC 9846)",
+        "RFC 5297 (AES-SIV)",
+        "RFC 5116",
+        "RFC 5705",
+        "RFC 5869",
+        "RFC 7301 (ALPN)",
+        "RFC 5280",
+        "RFC 6125",
+        "RFC 7525"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "NTS-KE runs over TLS 1.3; Chronos provides integration interfaces only (no TLS or crypto implementation). RFC 8446 was obsoleted by RFC 9846 (July 2026)."
+    },
+    {
+      "id": "rfc5906",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Network Time Protocol Version 4: Autokey Specification",
+      "revision": "RFC 5906, June 2010 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc5906",
+      "rfc": 5906,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc5906.txt",
+          "file": "rfc5906.txt",
+          "sha256": "a6c439ca1011e408f7e64c72bfd3e7bc8bbe823b478d4191e215ec97d3da42d9",
+          "bytes": 140145
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [
+        "RFC9748"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc5906",
+        "exist": true,
+        "summary": "8 reports: 6 verified (1 technical, 5 editorial), 1 held, 1 rejected.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 5905"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Not implemented: RFC 8633 advises against Autokey. Recorded so packets using it are recognised and rejected."
+    },
+    {
+      "id": "rfc7821",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "UDP Checksum Complement in the Network Time Protocol (NTP)",
+      "revision": "RFC 7821, March 2016 (Experimental)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc7821",
+      "rfc": 7821,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc7821.txt",
+          "file": "rfc7821.txt",
+          "sha256": "ba100f3e2dc7f92724a9fc324d0b981c152d5bddccbbd07e4360ab1bb5a030c1",
+          "bytes": 26007
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [
+        "RFC9748"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc7821",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 7822",
+        "RFC 5905",
+        "RFC 768"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Experimental; relevant only for recognising the extension field type."
+    },
+    {
+      "id": "rfc7384",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Security Requirements of Time Protocols in Packet Switched Networks",
+      "revision": "RFC 7384, October 2014 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc7384",
+      "rfc": 7384,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc7384.txt",
+          "file": "rfc7384.txt",
+          "sha256": "f9c409e86f88beb290bfa3f03269818e2a7a1638e8400b352f6ba9682f6bbce5",
+          "bytes": 78942
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc7384",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "IEEE 1588 (paywalled)",
+        "RFC 5905",
+        "RFC 2119"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "sync",
+        "ntp",
+        "ptp",
+        "discipline"
+      ],
+      "notes": "Threat model input for the security/fault-tolerance requirements."
+    },
+    {
+      "id": "rfc8877",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Guidelines for Defining Packet Timestamps",
+      "revision": "RFC 8877, September 2020 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc8877",
+      "rfc": 8877,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc8877.txt",
+          "file": "rfc8877.txt",
+          "sha256": "c567b148d7c4aaf7c6752149506ddb8c2937322b049891e69fe41ec2cb23b392",
+          "bytes": 41114
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc8877",
+        "exist": true,
+        "summary": "1 report, rejected.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "sync",
+        "calendar",
+        "ntp"
+      ],
+      "notes": "Errata URL exists only for a rejected report."
+    },
+    {
+      "id": "rfc2783",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Pulse-Per-Second API for UNIX-like Operating Systems, Version 1.0",
+      "revision": "RFC 2783, March 2000 (Informational)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc2783",
+      "rfc": 2783,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc2783.txt",
+          "file": "rfc2783.txt",
+          "sha256": "852889683c6a72f000b1fe76da4b24fb934d2a1e34e041e0df073cab3b1fd7b1",
+          "bytes": 61421
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc2783",
+        "exist": false,
+        "summary": "none recorded",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "gnss",
+        "adapters"
+      ],
+      "notes": "Behavioural reference for PPS capture semantics (assert/clear edges, sequence numbers)."
+    },
+    {
+      "id": "rfc3339",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Date and Time on the Internet: Timestamps",
+      "revision": "RFC 3339, July 2002 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc3339",
+      "rfc": 3339,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc3339.txt",
+          "file": "rfc3339.txt",
+          "sha256": "9ab2b8864a85dca73a88f49b0927bc7bc85f596926e4fd1890905777924e700a",
+          "bytes": 35064
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [
+        "RFC9557"
+      ],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc3339",
+        "exist": true,
+        "summary": "7 reports: 4 verified (1 technical, 3 editorial), 3 held for document update.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "calendar"
+      ],
+      "notes": "Profile of ISO 8601 (which is paywalled); RFC 3339 grammar is the normative source for Chronos parsing/formatting. RFC 9557 section 2.2 updates RFC 3339 section 4.3: Z means the same as -00:00 (UTC known, local offset unknown)."
+    },
+    {
+      "id": "rfc9557",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "Date and Time on the Internet: Timestamps with Additional Information",
+      "revision": "RFC 9557, April 2024 (Proposed Standard)",
+      "status": "downloaded",
+      "url": "https://www.rfc-editor.org/info/rfc9557",
+      "rfc": 9557,
+      "artifacts": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc9557.txt",
+          "file": "rfc9557.txt",
+          "sha256": "87fa632cd75d13aa441859da635ed6618f66d203fe71a30fa85afedbeb149e85",
+          "bytes": 39113
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC3339"
+      ],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc9557",
+        "exist": true,
+        "summary": "1 report, rejected (editorial).",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "RFC 3339",
+        "RFC 5234 (ABNF)",
+        "RFC 6838",
+        "BCP 26",
+        "BCP 175",
+        "BCP 178",
+        "RFC 2119",
+        "RFC 8174"
+      ],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "calendar"
+      ],
+      "notes": "Errata URL exists only for a rejected report."
+    },
+    {
+      "id": "rfc9846",
+      "kind": "standard",
+      "publisher": "IETF / RFC Editor",
+      "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "revision": "RFC 9846, July 2026 (Proposed Standard)",
+      "status": "not-applicable",
+      "url": "https://www.rfc-editor.org/info/rfc9846",
+      "rfc": 9846,
+      "obsoletes": [
+        "RFC5077",
+        "RFC5246",
+        "RFC6961",
+        "RFC7627",
+        "RFC8422",
+        "RFC8446"
+      ],
+      "obsoleted_by": [],
+      "updates": [
+        "RFC5705",
+        "RFC6066"
+      ],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.rfc-editor.org/errata/rfc9846",
+        "exist": true,
+        "summary": "5 reports: 1 verified technical, 4 reported.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Normative dependency of NTS (RFC 8915 cites RFC 8446). Not acquired: Chronos implements no TLS; the integrator's TLS stack carries this obligation."
+    },
+    {
+      "id": "draft-ietf-ntp-ntpv5",
+      "kind": "draft",
+      "publisher": "IETF",
+      "title": "Network Time Protocol Version 5",
+      "revision": "draft-ietf-ntp-ntpv5-10 (2026-10-29, active Internet-Draft)",
+      "status": "not-applicable",
+      "url": "https://datatracker.ietf.org/doc/draft-ietf-ntp-ntpv5/",
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Internet-Draft; no errata process"
+      },
+      "normative_refs": [],
+      "redistribution": "IETF Trust; RFC text may be copied and redistributed unmodified (BCP 78 / TLP). Cached only; Chronos code must not copy prose.",
+      "modules": [
+        "ntp"
+      ],
+      "notes": "Tracked only; work in progress must not be implemented as a standard."
+    },
+    {
+      "id": "posix-2024",
+      "kind": "standard",
+      "publisher": "IEEE / The Open Group",
+      "title": "POSIX.1-2024 (IEEE Std 1003.1-2024, The Open Group Base Specifications Issue 8): clocks, timers and time interfaces",
+      "revision": "IEEE Std 1003.1-2024 / Issue 8, online edition (pubs.opengroup.org/onlinepubs/9799919799)",
+      "status": "downloaded",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/",
+      "artifacts": [
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/clock_getres.html",
+          "file": "clock_getres.html",
+          "covers": "clock_getres, clock_gettime, clock_settime",
+          "sha256": "71b134895b554e33f242b05f3c2a12934109053bbe77af83e814892a5ac3638c",
+          "bytes": 17141
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/clock_nanosleep.html",
+          "file": "clock_nanosleep.html",
+          "covers": "clock_nanosleep",
+          "sha256": "2999877ec69a4b2283d01384697ec41789d53f141aca37a695ed69ea4c7b8ea4",
+          "bytes": 13137
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/nanosleep.html",
+          "file": "nanosleep.html",
+          "covers": "nanosleep",
+          "sha256": "fcf25e334c9c56477a24a52d306f4b09f2ab8a79e6e8d00e1c5dc45bb0acb2b0",
+          "bytes": 9059
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/timer_create.html",
+          "file": "timer_create.html",
+          "covers": "timer_create",
+          "sha256": "ecbaaab115c50be2576b79a6879f3a090438577a86b479b06897237c6b0b7484",
+          "bytes": 16460
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/timer_settime.html",
+          "file": "timer_settime.html",
+          "covers": "timer_gettime, timer_settime, timer_getoverrun",
+          "sha256": "1f8779eb500a6d60df5758ba030d7caee7be314942723cd05a535d383b59caf1",
+          "bytes": 14978
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/timer_delete.html",
+          "file": "timer_delete.html",
+          "covers": "timer_delete",
+          "sha256": "98ca219f611a6fbaca43648a58983487b63ada6c2346e96ab4c7f1793e0cd863",
+          "bytes": 6776
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/time.html",
+          "file": "time.html",
+          "covers": "time",
+          "sha256": "ccd6e1e158d7c7d168fad93cba0d7fd66fadc2fc4a007675cd58ffcc0c63938f",
+          "bytes": 10339
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/time.h.html",
+          "file": "time.h.html",
+          "covers": "<time.h> definitions, clock ids",
+          "sha256": "fca2ecfd65bb7d2e67025047340421e039ceee29a2ff6c041c09179916981a2d",
+          "bytes": 24662
+        },
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html",
+          "file": "xbd_chap04.html",
+          "covers": "XBD 4.19 Seconds Since the Epoch",
+          "sha256": "3cb91dff5e1f07b9a21e0ab7318560019b0401709c68cb8f6581e334f067dc6f",
+          "bytes": 70370
+        }
+      ],
+      "obsoletes": [
+        "IEEE Std 1003.1-2017 (Issue 7)"
+      ],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.opengroup.org/austin/",
+        "exist": false,
+        "summary": "No technical corrigendum to Issue 8 identified; Austin Group defect tracker is the errata channel.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "ISO C (C17) for <time.h> base functions"
+      ],
+      "redistribution": "Copyright IEEE and The Open Group; free online reading, no redistribution. Cached only.",
+      "modules": [
+        "compat",
+        "timekeeping",
+        "timers",
+        "calendar"
+      ],
+      "notes": "Online edition pages are single HTML files; clock_gettime.html and clock_settime.html are aliases of clock_getres.html. gettimeofday has no page in Issue 8 (HTTP 404 on 2026-12-07); see posix-2017-gettimeofday."
+    },
+    {
+      "id": "posix-2017-gettimeofday",
+      "kind": "standard",
+      "publisher": "IEEE / The Open Group",
+      "title": "POSIX.1-2017 gettimeofday (Issue 7, obsolescent)",
+      "revision": "IEEE Std 1003.1-2017 / Issue 7, 2018 edition (pubs.opengroup.org/onlinepubs/9699919799)",
+      "status": "downloaded",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/",
+      "artifacts": [
+        {
+          "url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/gettimeofday.html",
+          "file": "gettimeofday.html",
+          "sha256": "56356e5fe91791b19542c266c91ba5482c0aae3f1c4eb2bedb5e1ddf1198f218",
+          "bytes": 6604
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [
+        "IEEE Std 1003.1-2024 (no gettimeofday page)"
+      ],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.opengroup.org/austin/",
+        "exist": false,
+        "summary": "superseded edition",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyright IEEE and The Open Group; cached only.",
+      "modules": [
+        "compat"
+      ],
+      "notes": "Marked obsolescent in Issue 7. Kept because newlib/picolibc still route time through gettimeofday/_gettimeofday_r."
+    },
+    {
+      "id": "cpp-n4861",
+      "kind": "standard",
+      "publisher": "ISO/IEC JTC1/SC22/WG21",
+      "title": "Working Draft, Standard for Programming Language C++ (N4861; clause 27 Time library)",
+      "revision": "N4861, 2020-04-01, revises N4849 (ISO/IEC 14882:2020 itself is paywalled)",
+      "status": "downloaded",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/n4861.pdf",
+      "artifacts": [
+        {
+          "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/n4861.pdf",
+          "file": "n4861.pdf",
+          "sha256": "ba9b98596751fa3d16ac7e34996a5b582bb594261162449d5848cba8865253d2",
+          "bytes": 7045947
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cplusplus/draft/n4861/source/time.tex",
+          "file": "time-n4861.tex",
+          "covers": "[time] clause source, cplusplus/draft tag n4861 (commit 6aea7f6be0895b9dd361c6562bdee2f3809e4fa0)",
+          "sha256": "4124f911a332c1937e5bc0e02411ff046e4198efc78ca58cf4ee7f91460b5c27",
+          "bytes": 325000
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/lwg-active.html",
+        "exist": true,
+        "summary": "Library defects tracked as LWG issues (e.g. against [time]); consult the LWG list before relying on edge-case wording.",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [
+        "ISO/IEC 9899:2018 (C17)",
+        "ISO 8601 (paywalled)"
+      ],
+      "redistribution": "ISO/IEC copyright working draft, freely published by WG21; cached only.",
+      "modules": [
+        "compat",
+        "core",
+        "calendar"
+      ],
+      "notes": "Clause [time] defines steady_clock/system_clock requirements that the compat layer must meet; C++20 calendar types are reused rather than reimplemented."
+    },
+    {
+      "id": "cpp-working-draft",
+      "kind": "draft",
+      "publisher": "ISO/IEC JTC1/SC22/WG21",
+      "title": "C++ working draft, [time] clause",
+      "revision": "cplusplus/draft tag n5054 (commit 45b03900ecb77e8964ba0c8e5ae1063387c2b7de); browsable at eel.is/c++draft/time (moves with the draft)",
+      "status": "downloaded",
+      "url": "https://eel.is/c++draft/time",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/cplusplus/draft/n5054/source/time.tex",
+          "file": "time-n5054.tex",
+          "sha256": "af778de85e91fc4ac3b7acff307ef7059e0fd042ae7a84f0e3210dbb0e8a3ee7",
+          "bytes": 335137
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/lwg-active.html",
+        "exist": true,
+        "summary": "LWG issues list",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "cplusplus/draft LaTeX sources (see that repository's licence); cached only, not redistributed.",
+      "modules": [
+        "compat"
+      ],
+      "notes": "Used to check that compat behaviour stays valid for post-C++20 wording."
+    },
+    {
+      "id": "c-n2310",
+      "kind": "standard",
+      "publisher": "ISO/IEC JTC1/SC22/WG14",
+      "title": "C17-era working draft (ISO/IEC 9899, C2x draft with diff marks), <time.h>",
+      "revision": "N2310, 2018-11-06; <time.h> is 7.27",
+      "status": "downloaded",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2310.pdf",
+      "artifacts": [
+        {
+          "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2310.pdf",
+          "file": "n2310.pdf",
+          "sha256": "6a01dfbfd271a2b6682e48a13a68cf4b599beb3b7e39512bc74989d0b5991029",
+          "bytes": 2531740
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/summary.htm",
+        "exist": false,
+        "summary": "WG14 defect reports; none identified for time.h",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "ISO/IEC copyright working draft, freely published by WG14; cached only.",
+      "modules": [
+        "compat"
+      ],
+      "notes": "The published ISO/IEC 9899 standards are paywalled; drafts are the working reference for time(), timespec_get(), struct timespec."
+    },
+    {
+      "id": "c-n3220",
+      "kind": "standard",
+      "publisher": "ISO/IEC JTC1/SC22/WG14",
+      "title": "C working draft N3220 (titled ISO/IEC 9899:2024 working draft; C23 content plus changes made at/after the January 2024 meeting), <time.h>",
+      "revision": "N3220, February 2024 (PDF created 2024-02-21); <time.h> is 7.29",
+      "status": "downloaded",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf",
+      "artifacts": [
+        {
+          "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf",
+          "file": "n3220.pdf",
+          "sha256": "bccd974cd9d0227c282c9557e12e29c90df115b403ea4269f58d69661acfc113",
+          "bytes": 4045695
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/summary.htm",
+        "exist": false,
+        "summary": "WG14 defect reports; none identified for time.h",
+        "checked": "2026-12-07"
+      },
+      "normative_refs": [],
+      "redistribution": "ISO/IEC copyright working draft, freely published by WG14; cached only.",
+      "modules": [
+        "compat"
+      ],
+      "notes": "The published ISO/IEC 9899 standards are paywalled; drafts are the working reference for time(), timespec_get(), struct timespec."
+    },
+    {
+      "id": "iana-leap-seconds",
+      "kind": "data",
+      "publisher": "IANA tz / IERS",
+      "title": "leap-seconds.list (NTP-epoch leap second table)",
+      "revision": "tzdb 2026f copy (pinned) and live data.iana.org copy; both: last leap second 2017-01-01, file updated per Bulletin C 72, expires 28 June 2027",
+      "status": "downloaded",
+      "url": "https://data.iana.org/time-zones/data/leap-seconds.list",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/eggert/tz/2026f/leap-seconds.list",
+          "file": "leap-seconds-tzdb2026f.list",
+          "sha256": "db5a895f16853b03bfc865e8d68f9fc8710ef1740e3400c701cd46a5bbbc3433",
+          "bytes": 5065
+        },
+        {
+          "url": "https://data.iana.org/time-zones/data/leap-seconds.list",
+          "file": "leap-seconds.list",
+          "mutable": true,
+          "sha256": "db5a895f16853b03bfc865e8d68f9fc8710ef1740e3400c701cd46a5bbbc3433",
+          "bytes": 5065
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "data file; superseded by expiry date"
+      },
+      "normative_refs": [
+        "IERS Bulletin C"
+      ],
+      "redistribution": "Public domain (tz project); may be redistributed.",
+      "modules": [
+        "calendar",
+        "timekeeping",
+        "ntp"
+      ],
+      "notes": "Contains a SHA-1 hash line (#h) that parsers can check. The live copy changes every six months; fetch reports UPSTREAM-CHANGED rather than failing."
+    },
+    {
+      "id": "iers-bulletin-c",
+      "kind": "data",
+      "publisher": "IERS Earth Orientation Center",
+      "title": "IERS Bulletin C (UTC-TAI) and Leap_Second.dat",
+      "revision": "Bulletin C 72, Paris 06 July 2026 (no leap second at end of December 2026)",
+      "status": "downloaded",
+      "url": "https://datacenter.iers.org/data/16/bulletinc-072.txt",
+      "artifacts": [
+        {
+          "url": "https://datacenter.iers.org/data/16/bulletinc-072.txt",
+          "file": "bulletinc-072.txt",
+          "sha256": "310e172eadacacca3adf92cb9bd646fcc0d6320e35e996a106d2644ede3b52f0",
+          "bytes": 1528
+        },
+        {
+          "url": "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat",
+          "file": "Leap_Second.dat",
+          "mutable": true,
+          "sha256": "6cb6f5d4b819f2e568e25db4b0b26d89dedf031fdffb18bc94d40f4e94e268d7",
+          "bytes": 1352
+        }
+      ],
+      "obsoletes": [
+        "Bulletin C 71"
+      ],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "superseded by the next bulletin"
+      },
+      "normative_refs": [
+        "ITU-R TF.460-6"
+      ],
+      "redistribution": "IERS products are freely available; cached only.",
+      "modules": [
+        "calendar",
+        "timekeeping"
+      ]
+    },
+    {
+      "id": "itu-r-tf460-6",
+      "kind": "standard",
+      "publisher": "ITU-R",
+      "title": "Recommendation ITU-R TF.460-6: Standard-frequency and time-signal emissions",
+      "revision": "TF.460-6 (02/2002), in force",
+      "status": "downloaded",
+      "url": "https://www.itu.int/rec/R-REC-TF.460-6-200202-I/en",
+      "artifacts": [
+        {
+          "url": "https://www.itu.int/dms_pubrec/itu-r/rec/tf/R-REC-TF.460-6-200202-I!!PDF-E.pdf",
+          "file": "R-REC-TF.460-6.pdf",
+          "sha256": "cfe0ea6c3052ce6311085161a550d289937c8bd4bb258c6f402c371c1252e679",
+          "bytes": 107334
+        }
+      ],
+      "obsoletes": [
+        "TF.460-5"
+      ],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "none identified"
+      },
+      "normative_refs": [],
+      "redistribution": "ITU copyright; free download, no redistribution. Cached only.",
+      "modules": [
+        "calendar",
+        "timekeeping"
+      ],
+      "notes": "Defines UTC, leap second insertion at 23:59:60, DUT1. ITU-R recommendations are freely downloadable."
+    },
+    {
+      "id": "linux-docs",
+      "kind": "implementation-doc",
+      "publisher": "Linux kernel",
+      "title": "Linux kernel documentation: timekeeping, clocksource/clockevent, hrtimers, NO_HZ, PTP hardware clocks, PPS, packet timestamping",
+      "revision": "torvalds/linux tag v7.3 (commit c03c1a14507dfaf8b856c2608f9ac216021fc222)",
+      "status": "downloaded",
+      "url": "https://www.kernel.org/doc/html/latest/timers/index.html",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/timers/timekeeping.rst",
+          "file": "timers__timekeeping.rst",
+          "covers": "clocksource, clockevent, timekeeping",
+          "sha256": "ee39e07844c805393fb1e4015d5fc8d528acbc3e0d91d7c94cd35d550e01fb97",
+          "bytes": 9041
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/timers/highres.rst",
+          "file": "timers__highres.rst",
+          "covers": "clockevent, timers",
+          "sha256": "3a8640595c4a954c84d5037fea3373480b0ff2bd10ed2310691d669050f843dc",
+          "bytes": 12703
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/timers/hrtimers.rst",
+          "file": "timers__hrtimers.rst",
+          "covers": "timers",
+          "sha256": "a516ce617944773ac672ec5b4bc177f6b1b000f620b649c51fe63da9ebfbdf00",
+          "bytes": 8616
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/timers/no_hz.rst",
+          "file": "timers__no_hz.rst",
+          "covers": "timers, clockevent",
+          "sha256": "dda32fbcfd7e6ff67c10ab6dd47b2dfc028cbf19caaf13d9bba660f6534da0c7",
+          "bytes": 15217
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/driver-api/ptp.rst",
+          "file": "driver-api__ptp.rst",
+          "covers": "ptp, adapters",
+          "sha256": "ebe1e2b763b17272878d92998d284428dbaeb192b9b6f579204879571d5dbc41",
+          "bytes": 5803
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/driver-api/pps.rst",
+          "file": "driver-api__pps.rst",
+          "covers": "gnss, adapters",
+          "sha256": "3d15c5a993eab1ffb6bcfefac34631334c8e3b0e5791cf0005748a27db5f5b8b",
+          "bytes": 10923
+        },
+        {
+          "url": "https://raw.githubusercontent.com/torvalds/linux/v7.3/Documentation/networking/timestamping.rst",
+          "file": "networking__timestamping.rst",
+          "covers": "sync, ptp, ntp, adapters",
+          "sha256": "dce550024d791738987d41d0b0cad945178fd8960389757262c70fa8481e2592",
+          "bytes": 39443
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "tracked in kernel git history"
+      },
+      "normative_refs": [],
+      "redistribution": "GPL-2.0 documentation. Behavioural reference only; no text or code is copied into MIT-licensed Chronos.",
+      "modules": [
+        "clocksource",
+        "clockevent",
+        "timekeeping",
+        "timers",
+        "ptp",
+        "gnss",
+        "adapters"
+      ]
+    },
+    {
+      "id": "arm-ddi0487",
+      "kind": "standard",
+      "publisher": "Arm Ltd",
+      "title": "Arm Architecture Reference Manual for A-profile architecture (Generic Timer)",
+      "revision": "DDI 0487 issue M.d (published 2026-09-29)",
+      "status": "downloaded",
+      "url": "https://developer.arm.com/documentation/ddi0487/latest",
+      "artifacts": [
+        {
+          "url": "https://documentation-service.arm.com/static/6abbec2a6db85c5e6614a4a1?token=",
+          "file": "DDI0487M_d_a-profile_architecture_reference_manual.pdf",
+          "large": true,
+          "sha256": "80d589a4645feba6bdb9d77edfaf04d4394d5d5444a4c41f97cf4fdd20eee3d5",
+          "bytes": 129014701
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Arm publishes corrections as new issues of the manual"
+      },
+      "normative_refs": [],
+      "redistribution": "Arm Non-Confidential proprietary document; no redistribution. Cached only.",
+      "modules": [
+        "clocksource",
+        "clockevent",
+        "adapters"
+      ],
+      "notes": "Download URL resolved through documentation-service.arm.com/documentation/ddi0487/latest (JSON). Per-revision static ids change with each issue."
+    },
+    {
+      "id": "arm-ddi0403",
+      "kind": "standard",
+      "publisher": "Arm Ltd",
+      "title": "ARMv7-M Architecture Reference Manual (SysTick, DWT cycle counter)",
+      "revision": "DDI 0403 issue E.e (2021-02-15)",
+      "status": "downloaded",
+      "url": "https://developer.arm.com/documentation/ddi0403/latest",
+      "artifacts": [
+        {
+          "url": "https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f?token=",
+          "file": "DDI0403E_e_armv7m_arm.pdf",
+          "sha256": "76500176d20f897eaf05eeadb5a6202cef641e332073b107905c8898e0ee0747",
+          "bytes": 5957561
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Arm publishes corrections as new issues of the manual"
+      },
+      "normative_refs": [],
+      "redistribution": "Arm Non-Confidential proprietary document; no redistribution. Cached only.",
+      "modules": [
+        "clocksource",
+        "clockevent",
+        "adapters"
+      ],
+      "notes": "Download URL resolved through documentation-service.arm.com/documentation/ddi0403/latest (JSON). Per-revision static ids change with each issue."
+    },
+    {
+      "id": "arm-ddi0553",
+      "kind": "standard",
+      "publisher": "Arm Ltd",
+      "title": "Armv8-M Architecture Reference Manual (SysTick)",
+      "revision": "DDI 0553 issue B.z (2026-02-24)",
+      "status": "downloaded",
+      "url": "https://developer.arm.com/documentation/ddi0553/latest",
+      "artifacts": [
+        {
+          "url": "https://documentation-service.arm.com/static/6afda50af9801b21a7a77c02?token=",
+          "file": "DDI0553B_z_armv8m_arm.pdf",
+          "sha256": "468594b22cf5a4bae1261f2cd39d5aa51040fbb566be18cc358c169918fd7a72",
+          "bytes": 16439994
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Arm publishes corrections as new issues of the manual"
+      },
+      "normative_refs": [],
+      "redistribution": "Arm Non-Confidential proprietary document; no redistribution. Cached only.",
+      "modules": [
+        "clocksource",
+        "clockevent",
+        "adapters"
+      ],
+      "notes": "Download URL resolved through documentation-service.arm.com/documentation/ddi0553/latest (JSON). Per-revision static ids change with each issue."
+    },
+    {
+      "id": "minix3-clock",
+      "kind": "implementation",
+      "publisher": "MINIX 3 (Stichting MINIX Research Foundation)",
+      "title": "MINIX 3 kernel clock task, alarm/timer library and PM time service sources",
+      "revision": "github.com/Stichting-MINIX-Research-Foundation/minix master at 4db99f4012570a577414fe2a43697b2f239b699e",
+      "status": "downloaded",
+      "url": "https://github.com/Stichting-MINIX-Research-Foundation/minix",
+      "artifacts": [
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/clock.c",
+          "file": "minix__kernel__clock.c",
+          "sha256": "fabaefade286177c2dc034acbc0db0910905c99f2c3241cc969482385020c96f",
+          "bytes": 9581
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/clock.h",
+          "file": "minix__kernel__clock.h",
+          "sha256": "6ad851f0ebd84c92abbd889ae9cef216bd5e2d477f6e04c2a3d20b5b70ba4648",
+          "bytes": 572
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/system/do_setalarm.c",
+          "file": "minix__kernel__system__do_setalarm.c",
+          "sha256": "ca4279f9661caf69d0416eed9004cbcf01e1277e10aac2d355552867a04f5fc3",
+          "bytes": 2785
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/system/do_settime.c",
+          "file": "minix__kernel__system__do_settime.c",
+          "sha256": "226bba6b4f18951769e6d82edc81ee4156b07c68f35270be6b99c169fa8ede38",
+          "bytes": 1756
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/system/do_stime.c",
+          "file": "minix__kernel__system__do_stime.c",
+          "sha256": "b2e00481d1c9e11f58abe5887dec439230c6cbb668fb3e5825bf2c491b792794",
+          "bytes": 522
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/system/do_times.c",
+          "file": "minix__kernel__system__do_times.c",
+          "sha256": "558a6ff73ef41cd69689ec1ffa351f86cf4999db01d482a70753d7c6cab20034",
+          "bytes": 1608
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/arch/i386/arch_clock.c",
+          "file": "minix__kernel__arch__i386__arch_clock.c",
+          "sha256": "bdfd04a3c2befaed51a01ebd1c55bd2d577c113da7fb50b0347c9f9949a81c32",
+          "bytes": 10612
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/kernel/arch/earm/bsp/ti/omap_timer.c",
+          "file": "minix__kernel__arch__earm__bsp__ti__omap_timer.c",
+          "sha256": "a3176599e22ad58a6cd035279dd13b9f2fafd4488b8ecf917559e47b2bc0d6f9",
+          "bytes": 10864
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/servers/pm/alarm.c",
+          "file": "minix__servers__pm__alarm.c",
+          "sha256": "eac7a79454337fe24eced58d43201cb0bb931768fb8e2d47b923f3f2fbc705f4",
+          "bytes": 11438
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/servers/pm/time.c",
+          "file": "minix__servers__pm__time.c",
+          "sha256": "51d2f01e034db04bae965a31b37231a15de3cba335e380cb094cd0af1accb69c",
+          "bytes": 3574
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/lib/libtimers/tmrs_set.c",
+          "file": "minix__lib__libtimers__tmrs_set.c",
+          "sha256": "24b7f46cf05e9b0f816b2b087421fede678894bfe6120fa7e365b3d37aac8d1b",
+          "bytes": 1536
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/lib/libtimers/tmrs_clr.c",
+          "file": "minix__lib__libtimers__tmrs_clr.c",
+          "sha256": "17b560ef84a92ffccd636f63e1af1799a0abdfd4a0cf70459191aaca51b4d977",
+          "bytes": 1197
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/lib/libtimers/tmrs_exp.c",
+          "file": "minix__lib__libtimers__tmrs_exp.c",
+          "sha256": "63856c3aa06fe77612730baea3ab2e7fa9de3a2989d33b9d28ec6dee5df8c075",
+          "bytes": 651
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/minix/include/minix/timers.h",
+          "file": "minix__include__minix__timers.h",
+          "sha256": "551367bfd1680eda5cc13bde033a7773661f2dd1d4c4c5ec1cbe6a4fc734f0c2",
+          "bytes": 4991
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Stichting-MINIX-Research-Foundation/minix/4db99f4012570a577414fe2a43697b2f239b699e/LICENSE",
+          "file": "LICENSE",
+          "sha256": "ffcc1a7d7b51780a9544c663a0cebb1a37c9489ba436f4feb5e458200bb6042a",
+          "bytes": 2669
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "redistribution": "BSD-style licence (see cached LICENSE); reference only, not vendored.",
+      "modules": [
+        "timers",
+        "adapters"
+      ],
+      "notes": "Microkernel split reference: kernel-side clock/alarms vs user-space time service (mission section 21)."
+    },
+    {
+      "id": "is-gps-200",
+      "kind": "standard",
+      "publisher": "U.S. Space Force SSC (GPS)",
+      "title": "IS-GPS-200 NAVSTAR GPS Space Segment / Navigation User Segment Interfaces",
+      "revision": "IS-GPS-200 Revision N, August 2022 (incorporates IRN-IS-200M-001)",
+      "status": "downloaded",
+      "url": "https://www.navcen.uscg.gov/gps-technical-references",
+      "artifacts": [
+        {
+          "url": "https://www.navcen.uscg.gov/sites/default/files/pdf/gps/IS-GPS-200N.pdf",
+          "file": "IS-GPS-200N.pdf",
+          "sha256": "54ec544bfe7e6acd97daaa1de0ca248e5abec6b418f23c1a69991e5c7bcf749a",
+          "bytes": 3338120
+        }
+      ],
+      "obsoletes": [
+        "IS-GPS-200M"
+      ],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "Changes are issued as IRNs; the navcen index page returned HTTP 403 to automated requests on 2026-12-07, so later IRNs/revisions were not checked. Owner may confirm the current revision manually."
+      },
+      "normative_refs": [],
+      "redistribution": "Distribution Statement A: approved for public release, unlimited.",
+      "modules": [
+        "gnss",
+        "calendar"
+      ],
+      "notes": "Direct PDF download succeeded (301 to navcen.uscg.gov, then 200). Governs GPS time, week number rollover, UTC parameters (delta t_LS, WN_LSF, DN)."
+    },
+    {
+      "id": "gpsd-docs",
+      "kind": "implementation-doc",
+      "publisher": "gpsd project",
+      "title": "gpsd NMEA 0183 notes and GPSD time service HOWTO",
+      "revision": "gitlab.com/gpsd/gpsd tag release-3.28 (commit 2c4090e5def236ce9437c7972cc5ba8a530b3e28)",
+      "status": "downloaded",
+      "url": "https://gpsd.gitlab.io/gpsd/NMEA.html",
+      "artifacts": [
+        {
+          "url": "https://gitlab.com/gpsd/gpsd/-/raw/release-3.28/www/NMEA.adoc",
+          "file": "NMEA.adoc",
+          "sha256": "83192561db3198d46ef249233c689de2c9735af162c840155d11e6157574d29e",
+          "bytes": 102638
+        },
+        {
+          "url": "https://gitlab.com/gpsd/gpsd/-/raw/release-3.28/www/gpsd-time-service-howto.adoc",
+          "file": "gpsd-time-service-howto.adoc",
+          "sha256": "fae70396435499b8948f8cfa3c86b685e573d587485fe497b6f9185aa324e563",
+          "bytes": 85078
+        }
+      ],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [
+        "NMEA 0183 (paywalled)"
+      ],
+      "redistribution": "gpsd documentation (BSD-2-Clause project); cached only.",
+      "modules": [
+        "gnss"
+      ],
+      "notes": "Public stand-in for NMEA 0183 sentence semantics; behaviour derived from it is marked unverified against the NMEA standard."
+    },
+    {
+      "id": "ieee-1588-2019",
+      "kind": "standard",
+      "publisher": "IEEE",
+      "title": "IEEE Standard for a Precision Clock Synchronization Protocol for Networked Measurement and Control Systems",
+      "revision": "IEEE Std 1588-2019 (Active Standard per IEEE SA page, 2026-12-07)",
+      "status": "paywalled",
+      "url": "https://standards.ieee.org/ieee/1588/6825/",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "not checked (document not acquired)"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyrighted, purchase required; not acquired.",
+      "modules": [
+        "ptp"
+      ],
+      "acquisition_note": "paywalled - not acquired; owner decision: behaviour derived from public implementations (linuxptp, Linux, gpsd docs) and marked unverified against the standard",
+      "notes": "IEEE SA lists amendments to 1588-2019 including: Amendment 2 (Master-Slave Optional Alternative Terminology), Amendment 4 (GDOI key management), Amendment 5 (MIB and YANG modules), Security Enhancements, Clarification of Terminology, Data Sets for Enhanced Accuracy Metrics and Foreign Master, Enhancements for Latency and Asymmetry Calibration, Profile configuration, Maintenance; and an approved draft amendment (Option to Disable Announcement Messages). Public substitutes: linuxptp v4.4, Linux driver-api/ptp.rst."
+    },
+    {
+      "id": "ieee-802.1as-2020",
+      "kind": "standard",
+      "publisher": "IEEE",
+      "title": "IEEE Standard for Local and Metropolitan Area Networks - Timing and Synchronization for Time-Sensitive Applications",
+      "revision": "IEEE Std 802.1AS-2020 (IEEE SA page, 2026-12-07)",
+      "status": "paywalled",
+      "url": "https://standards.ieee.org/ieee/802.1AS/7121/",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "not checked (document not acquired)"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyrighted, purchase required; not acquired.",
+      "modules": [
+        "ptp"
+      ],
+      "acquisition_note": "paywalled - not acquired; owner decision: behaviour derived from public implementations (linuxptp, Linux, gpsd docs) and marked unverified against the standard",
+      "notes": "IEEE SA lists for 802.1AS-2020: Corrigendum 1 (Technical and Editorial Corrections), Amendment 1 (Inclusive Terminology), Amendment 2 (YANG Data Model), Amendment 3 (Hot Standby and Clock Drift Error Reduction), Amendment: Optional Use of Announce, and Amendment 1: Fault-Tolerant Timing with Time Integrity. Designations/years not recorded because the page was read as text only. Public substitute: linuxptp gPTP configuration (configs/gPTP.cfg) at v4.4."
+    },
+    {
+      "id": "nmea-0183",
+      "kind": "standard",
+      "publisher": "NMEA",
+      "title": "NMEA 0183 Interface Standard",
+      "revision": "Version 4.30 (current per nmea.org, replaces 4.11 of 2018)",
+      "status": "paywalled",
+      "url": "https://www.nmea.org/nmea-0183.html",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "not checked (document not acquired)"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyrighted, purchase required; not acquired.",
+      "modules": [
+        "gnss"
+      ],
+      "acquisition_note": "paywalled - not acquired; owner decision: behaviour derived from public implementations (linuxptp, Linux, gpsd docs) and marked unverified against the standard",
+      "notes": "Public substitute: gpsd-docs (release-3.28)."
+    },
+    {
+      "id": "iso-8601-1-2019",
+      "kind": "standard",
+      "publisher": "ISO",
+      "title": "ISO 8601-1:2019 Date and time - Representations for information interchange - Part 1: Basic rules",
+      "revision": "ISO 8601-1:2019 (amendment status not verified: iso.org returned HTTP 403)",
+      "status": "paywalled",
+      "url": "https://www.iso.org/standard/70907.html",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "not checked (document not acquired)"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyrighted, purchase required; not acquired.",
+      "modules": [
+        "calendar"
+      ],
+      "acquisition_note": "paywalled - not acquired; owner decision: behaviour derived from public implementations (linuxptp, Linux, gpsd docs) and marked unverified against the standard",
+      "notes": "Chronos parses/formats the RFC 3339 / RFC 9557 profiles, which are freely available."
+    },
+    {
+      "id": "iso-8601-2-2019",
+      "kind": "standard",
+      "publisher": "ISO",
+      "title": "ISO 8601-2:2019 Date and time - Representations for information interchange - Part 2: Extensions",
+      "revision": "ISO 8601-2:2019 (iso.org returned HTTP 403)",
+      "status": "paywalled",
+      "url": "https://www.iso.org/standard/70908.html",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "not checked (document not acquired)"
+      },
+      "normative_refs": [],
+      "redistribution": "Copyrighted, purchase required; not acquired.",
+      "modules": [
+        "calendar"
+      ],
+      "acquisition_note": "paywalled - not acquired; owner decision: behaviour derived from public implementations (linuxptp, Linux, gpsd docs) and marked unverified against the standard",
+      "notes": "Extensions are out of scope; recorded for completeness."
+    },
+    {
+      "id": "impl-chrony",
+      "kind": "implementation",
+      "publisher": "chrony",
+      "title": "chrony",
+      "revision": "4.9 (tag 4.9, commit 8df4f1263e206585e6c4e61352d042c2dd12916a)",
+      "status": "not-applicable",
+      "url": "https://gitlab.com/chrony/chrony",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "GPL-2.0-only",
+      "redistribution": "GPL-2.0-only; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "ntp",
+        "discipline",
+        "sync"
+      ]
+    },
+    {
+      "id": "impl-ntpsec",
+      "kind": "implementation",
+      "publisher": "NTPsec",
+      "title": "NTPsec",
+      "revision": "1.2.6 (tag NTPsec_1_2_6, commit 6e198f2a75c4296e10c637b512a776238635c011)",
+      "status": "not-applicable",
+      "url": "https://gitlab.com/NTPsec/ntpsec",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "BSD-2-Clause / NTP licence (mixed, per-file)",
+      "redistribution": "BSD-2-Clause / NTP licence (mixed, per-file); behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "ntp",
+        "discipline"
+      ]
+    },
+    {
+      "id": "impl-ntp-reference",
+      "kind": "implementation",
+      "publisher": "NTP reference implementation (ntpd)",
+      "title": "NTP reference implementation (ntpd)",
+      "revision": "ntp-4.2.8p18",
+      "status": "not-applicable",
+      "url": "https://downloads.nwtime.org/ntp/4.2.8/",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "NTP licence (BSD-like)",
+      "redistribution": "NTP licence (BSD-like); behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "ntp",
+        "discipline"
+      ]
+    },
+    {
+      "id": "impl-linuxptp",
+      "kind": "implementation",
+      "publisher": "linuxptp",
+      "title": "linuxptp",
+      "revision": "v4.4 (commit 0188667308e62b6ac61151193320ec052e2fd023)",
+      "status": "not-applicable",
+      "url": "https://github.com/richardcochran/linuxptp",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "GPL-2.0-or-later",
+      "redistribution": "GPL-2.0-or-later; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "ptp",
+        "discipline"
+      ]
+    },
+    {
+      "id": "impl-linux",
+      "kind": "implementation",
+      "publisher": "Linux kernel timekeeping (kernel/time/)",
+      "title": "Linux kernel timekeeping (kernel/time/)",
+      "revision": "v7.3 (commit c03c1a14507dfaf8b856c2608f9ac216021fc222)",
+      "status": "not-applicable",
+      "url": "https://github.com/torvalds/linux",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "GPL-2.0-only",
+      "redistribution": "GPL-2.0-only; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "clocksource",
+        "clockevent",
+        "timekeeping",
+        "timers",
+        "discipline"
+      ]
+    },
+    {
+      "id": "impl-freertos",
+      "kind": "implementation",
+      "publisher": "FreeRTOS-Kernel (software timers, tick)",
+      "title": "FreeRTOS-Kernel (software timers, tick)",
+      "revision": "V11.3.3 (commit 89592801dd8b73329a7583719b7e3567b50910e5)",
+      "status": "not-applicable",
+      "url": "https://github.com/FreeRTOS/FreeRTOS-Kernel",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "MIT",
+      "redistribution": "MIT; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "timers",
+        "adapters"
+      ]
+    },
+    {
+      "id": "impl-zephyr",
+      "kind": "implementation",
+      "publisher": "Zephyr RTOS (kernel timeouts, system clock, sys_clock driver API)",
+      "title": "Zephyr RTOS (kernel timeouts, system clock, sys_clock driver API)",
+      "revision": "v4.5.0 (commit 41d10b59730406bbab4ca9f1fbbe9e96aafb4966)",
+      "status": "not-applicable",
+      "url": "https://github.com/zephyrproject-rtos/zephyr",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "Apache-2.0",
+      "redistribution": "Apache-2.0; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "timers",
+        "adapters"
+      ]
+    },
+    {
+      "id": "impl-tzdb",
+      "kind": "implementation",
+      "publisher": "IANA time zone database",
+      "title": "IANA time zone database",
+      "revision": "2026f (commit a6cb1a1cebcc96269a02b25323c1a9424e3349a8)",
+      "status": "not-applicable",
+      "url": "https://github.com/eggert/tz",
+      "artifacts": [],
+      "obsoletes": [],
+      "obsoleted_by": [],
+      "updates": [],
+      "updated_by": [],
+      "errata": {
+        "url": null,
+        "exist": false,
+        "summary": "n/a"
+      },
+      "normative_refs": [],
+      "license": "Public domain",
+      "redistribution": "Public domain; behavioural reference only, never vendored or copied into Chronos (MIT). Clone read-only to /home/user/upstream/ when needed.",
+      "modules": [
+        "calendar"
+      ]
+    }
+  ]
+}
