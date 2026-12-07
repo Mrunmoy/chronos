@@ -14,3 +14,10 @@ if(TARGET chronos::adapter_linux_udp)
         DEPS chronos::adapter_linux_udp chronos::timekeeping
         LABELS "adapters;platform")
 endif()
+
+if(TARGET chronos::adapter_linux_udp AND TARGET chronos::sim_transport_contract)
+    chronos_add_test(chronos_adapter_linux_udp_contract_tests
+        SOURCES test_udp_sim_contract.cpp
+        DEPS chronos::adapter_linux_udp chronos::sim_transport_contract
+        LABELS "adapters;platform")
+endif()
