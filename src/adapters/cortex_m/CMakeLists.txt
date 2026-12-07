@@ -3,7 +3,8 @@
 #
 # Cortex-M adapter (header-only): SysTick and DWT clocksources, compare-timer clockevent,
 # PRIMASK/BASEPRI locks, MMIO bindings. Logic is host-tested with simulated registers; the
-# QEMU firmware under board/mps2 runs it on emulated Cortex-M3/M4/M7 cores.
+# QEMU firmware (examples/cortex_m_qemu) runs it on emulated Cortex-M0/M3/M4/M7 cores. board/
+# holds the one MPS2 and micro:bit firmware kit used by every QEMU firmware in the tree.
 
 chronos_add_module(adapter_cortex_m INTERFACE
     PUBLIC_DEPS chronos::core chronos::clocksource chronos::clockevent)

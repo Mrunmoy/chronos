@@ -20,7 +20,7 @@ dataset ds(uint8_t id)
     dataset d;
     d.priority1 = 128;
     d.identity = cid(id);
-    d.quality = clock_quality{248, 0xFE, 0xFFFF};
+    d.quality = clock_quality_fields{248, 0xFE, 0xFFFF};
     d.priority2 = 128;
     d.steps_removed = 0;
     d.sender = port_identity{cid(id), 1};

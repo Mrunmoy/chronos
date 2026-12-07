@@ -166,11 +166,12 @@ def parse_map_sizes(map_text):
 
 
 def contributor(origin):
+    if re.search(r"libchronos_board_[a-z0-9_]+\.a\(", origin) \
+            or "chronos_example_mps2_board" in origin or "sbrk_" in origin:
+        return "board"
     m = re.search(r"lib(chronos_[a-z_]+)\.a\(", origin)
     if m:
         return m.group(1)
-    if "chronos_example_mps2_board" in origin or "sbrk_" in origin:
-        return "board"
     if "/app/" in origin or "portable_clock" in origin:
         return "application"
     m = re.search(r"/(lib[^/]+\.a)\(", origin)

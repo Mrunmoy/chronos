@@ -4,8 +4,8 @@
 #include "chronos/gnss/pulse_matcher.hpp"
 
 #include "chronos/core/arithmetic.hpp"
-#include "chronos/gnss/detail/civil.hpp"
-#include "chronos/gnss/detail/saturate.hpp"
+#include "chronos/core/detail/civil.hpp"
+#include "chronos/core/arithmetic.hpp"
 
 namespace chronos::gnss
 {
@@ -13,7 +13,7 @@ namespace
 {
 
 constexpr int64_t k_ns_per_s = 1'000'000'000;
-constexpr int64_t k_ns_per_day = detail::k_seconds_per_day * k_ns_per_s;
+constexpr int64_t k_ns_per_day = core::detail::k_seconds_per_day * k_ns_per_s;
 
 [[nodiscard]] constexpr int64_t abs64(int64_t v) noexcept
 {
@@ -122,8 +122,8 @@ bool pulse_matcher::pop(labelled_pulse& out) noexcept
 bool pulse_matcher::in_window(const pps_pulse& p, const time_message& m) const noexcept
 {
     const nanoseconds d = (m_config.relation == label_relation::message_follows_pulse)
-                              ? detail::sat_diff(m.received, p.on_time)
-                              : detail::sat_diff(p.on_time, m.received);
+                              ? core::saturating_diff(m.received, p.on_time)
+                              : core::saturating_diff(p.on_time, m.received);
     return d >= m_config.min_delay && d <= m_config.max_delay;
 }
 
@@ -266,14 +266,14 @@ void pulse_matcher::finalise_due() noexcept
     const bool follows = m_config.relation == label_relation::message_follows_pulse;
     const nanoseconds pulse_wait =
         (follows ? m_config.max_delay : nanoseconds{0}) + m_config.delivery_grace;
-    while (m_pulse_count > 0U && m_now >= detail::sat_add(m_pulses[0].pulse.on_time, pulse_wait))
+    while (m_pulse_count > 0U && m_now >= core::saturating_add(m_pulses[0].pulse.on_time, pulse_wait))
     {
         finalise(m_pulses[0]);
         remove_pulse(0);
     }
     const nanoseconds message_wait =
         (follows ? nanoseconds{0} : m_config.max_delay) + m_config.delivery_grace;
-    while (m_message_count > 0U && m_now >= detail::sat_add(m_messages[0].received, message_wait))
+    while (m_message_count > 0U && m_now >= core::saturating_add(m_messages[0].received, message_wait))
     {
         expire_message(m_messages[0]);
         remove_message(0);
@@ -297,7 +297,7 @@ void pulse_matcher::expire_message(const time_message& m) noexcept
     {
         return;
     }
-    const nanoseconds since = detail::sat_diff(m.received, ref);
+    const nanoseconds since = core::saturating_diff(m.received, ref);
     const bool late = (m_config.relation == label_relation::message_follows_pulse)
                           ? (since > m_config.max_delay && since < m_config.period)
                           : (since >= nanoseconds{0} && since < m_config.period);
@@ -312,14 +312,14 @@ void pulse_matcher::expire_message(const time_message& m) noexcept
 bool pulse_matcher::leap_shift_allowed(int64_t candidate_base, int64_t label_ns) const noexcept
 {
     if (!m_has_last_label ||
-        detail::floor_div(label_ns, k_ns_per_day) <= detail::floor_div(m_last_label_ns, k_ns_per_day))
+        core::detail::floor_div(label_ns, k_ns_per_day) <= core::detail::floor_div(m_last_label_ns, k_ns_per_day))
     {
         return false;
     }
     // The announcement must have been made on the UTC day that just ended.
     const bool announced_yesterday =
         m_has_announcement &&
-        m_announcement_day == detail::floor_div(label_ns, k_ns_per_day) - 1;
+        m_announcement_day == core::detail::floor_div(label_ns, k_ns_per_day) - 1;
     if (candidate_base == m_base_ns - k_ns_per_s)
     {
         return m_leap_label_seen ||
@@ -484,7 +484,7 @@ void pulse_matcher::finalise(const pending_pulse& p) noexcept
     {
         m_has_announcement = true;
         m_announcement = m.leap;
-        m_announcement_day = detail::floor_div(label_ns, k_ns_per_day);
+        m_announcement_day = core::detail::floor_div(label_ns, k_ns_per_day);
     }
 
     if (!consistent)

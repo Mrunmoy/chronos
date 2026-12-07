@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include <chronos/timekeeping/timekeeper.hpp>
+#include <chronos/timers/tickless.hpp>
+#include <chronos/timers/timer_queue.hpp>
 
 #include <cstdio>
 
@@ -44,5 +46,16 @@ int main()
     counter.m_value = 2'500'000;
     const auto ns = tk.monotonic_now().time_since_epoch().count();
     std::printf("monotonic_ns=%lld\n", static_cast<long long>(ns));
-    return ns == 2'500'000'000 ? 0 : 2;
+    if (ns != 2'500'000'000)
+    {
+        return 2;
+    }
+
+    // chronos::timers_tickless: resynchronise a queue's realtime offset from the timekeeper.
+    chronos::timers::static_timer_queue<2> queue(lock);
+    if (chronos::timers::sync_realtime(queue, tk) != chronos::errc::ok)
+    {
+        return 3;
+    }
+    return 0;
 }

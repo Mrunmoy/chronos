@@ -84,7 +84,8 @@ TEST(overflow_extender, randomised_sequence_with_delayed_isr)
     {
         hw.count += rng() % 0x3000U;
         const uint64_t actual_periods = hw.count >> 16U;
-        // ISR is delayed by a random amount but never by a full period.
+        // ISR is delayed by a random amount but always runs within half a period of the wrap
+        // (the documented precondition): it is forced before the low value reaches 0x7FFF.
         const bool isr_runs = (rng() % 3U) == 0U ||
                               (hw.count & 0xFFFFU) >= 0x7FFFU;
         hw.pending = actual_periods > serviced_periods;
@@ -97,6 +98,20 @@ TEST(overflow_extender, randomised_sequence_with_delayed_isr)
         ASSERT_LE(actual_periods - serviced_periods, 1U);
         ASSERT_EQ(ext.read(), hw.count) << "step " << i;
     }
+}
+
+TEST(overflow_extender, isr_delayed_past_half_period_reads_one_period_behind)
+{
+    // Documents the precondition: with the overflow still pending once the low value has
+    // reached the half-period point, the reader cannot tell "wrapped, ISR late" from "read just
+    // before the wrap", and resolves it as the latter.
+    fake_hw hw;
+    overflow_extender ext(hw, 16);
+    hw.count = 0x1'7FFE;
+    hw.pending = true;
+    EXPECT_EQ(ext.read(), 0x1'7FFEU); // still within half a period: resolved correctly
+    hw.count = 0x1'8000;
+    EXPECT_EQ(ext.read(), 0x8000U); // past half a period: one period behind
 }
 
 } // namespace

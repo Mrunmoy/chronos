@@ -82,7 +82,7 @@ struct port_config
     bool match_transport_specific{true}; ///< Ignore messages with another transportSpecific.
     uint8_t priority1{128};
     uint8_t priority2{128};
-    clock_quality quality{};             ///< Class forced to 255 when slave_only.
+    clock_quality_fields quality{};      ///< Class forced to 255 when slave_only.
     bool slave_only{true};
 
     // ── intervals (log2 seconds; accepted range [-10, 22]) ──
@@ -114,8 +114,10 @@ struct port_config
     // ── observations ──
     sync::reference_id reference{0};
     int16_t fallback_utc_offset_s{37};          ///< linuxptp CURRENT_UTC_OFFSET.
-    /// root_error when the grandmaster's clockAccuracy has no bound (0xFE unknown, ...).
-    nanoseconds unknown_accuracy_error{nanoseconds::max()};
+    /// root_error when the grandmaster's clockAccuracy has no bound (0xFE unknown, ...). The
+    /// default sync::k_unknown_error makes consumers with a finite error limit reject the
+    /// observation; set a finite value only when the grandmaster's error is known out of band.
+    nanoseconds unknown_accuracy_error{sync::k_unknown_error};
 
     // ── master ──
     uint8_t time_source{k_time_source_internal_oscillator};

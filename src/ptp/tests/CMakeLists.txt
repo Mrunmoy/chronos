@@ -15,7 +15,8 @@ if(CHRONOS_INTEROP_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     chronos_add_test(chronos_ptp_interop_tests
         SOURCES interop/test_linuxptp_interop.cpp
         DEPS chronos::ptp
-        LABELS interop)
+        LABELS interop NO_UNIT_LABEL
+        PROPERTIES RUN_SERIAL TRUE)
     if(TARGET chronos_ptp_interop_tests)
         target_include_directories(chronos_ptp_interop_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/interop")
     endif()

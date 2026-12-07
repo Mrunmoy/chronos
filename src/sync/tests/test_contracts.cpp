@@ -65,6 +65,19 @@ TEST(observation, total_error_saturates)
     EXPECT_EQ(o.total_error(), nanoseconds::max());
 }
 
+TEST(observation, unknown_error_is_absorbing)
+{
+    static_assert(k_unknown_error == nanoseconds::max());
+    static_assert(k_unknown_error == clock_quality{}.max_error);
+    time_observation o;
+    o.uncertainty = nanoseconds{1};
+    o.root_error = k_unknown_error;
+    EXPECT_EQ(o.total_error(), k_unknown_error);
+    o.uncertainty = k_unknown_error;
+    o.root_error = nanoseconds{1};
+    EXPECT_EQ(o.total_error(), k_unknown_error);
+}
+
 TEST(endpoint, ipv4_helper)
 {
     const endpoint e = endpoint::ipv4(10, 1, 2, 3, 123);

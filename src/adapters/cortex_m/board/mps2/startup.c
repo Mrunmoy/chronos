@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 /* Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com> */
 
-/* Vector table and reset handler for MPS2 firmware (Armv6-M / Armv7-M). C, because the reset
- * handler calls main(), which C++ forbids. */
+/* Vector table and reset handler for MPS2 and micro:bit firmware (Armv6-M / Armv7-M). C,
+ * because the reset handler calls main(), which C++ forbids. The linker script provides the
+ * __data_*__, __bss_*__ and __stack_bottom__/__stack_top__ symbols. */
 
 #include <stdint.h>
 #include <string.h>
@@ -12,6 +13,7 @@ extern uint32_t __data_start__;
 extern uint32_t __data_end__;
 extern uint32_t __bss_start__;
 extern uint32_t __bss_end__;
+extern uint32_t __stack_bottom__;
 extern uint32_t __stack_top__;
 
 int main(void);
@@ -76,8 +78,20 @@ void Default_Handler(void)
     chronos_board_fault();
 }
 
+/* Stack paint pattern; firmware measures the high-water mark by scanning for it. */
+#define CHRONOS_STACK_PAINT 0xC5C5C5C5U
+
 void Reset_Handler(void)
 {
+    /* Paint the stack below this frame, keeping 64 bytes clear of it (nothing deeper has been
+     * pushed yet). */
+    uintptr_t sp = 0;
+    __asm volatile("mov %0, sp" : "=r"(sp));
+    const uintptr_t limit = sp - 64U;
+    for (uintptr_t a = (uintptr_t)&__stack_bottom__; a < limit; a += 4U)
+    {
+        *(volatile uint32_t*)a = CHRONOS_STACK_PAINT;
+    }
     memcpy(&__data_start__, &__data_load__, (size_t)((uintptr_t)&__data_end__ - (uintptr_t)&__data_start__));
     memset(&__bss_start__, 0, (size_t)((uintptr_t)&__bss_end__ - (uintptr_t)&__bss_start__));
 #if defined(__ARM_FP)

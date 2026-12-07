@@ -6,7 +6,7 @@
 # QEMU run is a CTest test labelled "qemu".
 
 if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Generic" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm")
-   OR NOT TARGET chronos::compat_newlib)
+   OR NOT TARGET chronos::compat_newlib OR NOT TARGET chronos::board_mps2)
     return()
 endif()
 if(CHRONOS_ARM_CPU STREQUAL "cortex-m4")
@@ -22,7 +22,7 @@ if(NOT TARGET chronos_example_mps2_board)
     add_subdirectory(board)
 endif()
 
-chronos_mps2_firmware(qemu_std_chrono SOURCES app/main.cpp SBRK forbidden)
+chronos_mps2_std_firmware(qemu_std_chrono SOURCES app/main.cpp SBRK forbidden)
 chronos_apply_warnings(qemu_std_chrono)
 # CLOCK_MONOTONIC_RAW is a GNU extension in <time.h> (newlib: __GNU_VISIBLE).
 target_compile_definitions(qemu_std_chrono PRIVATE _GNU_SOURCE)
@@ -51,8 +51,9 @@ if(NOT TARGET chronos::compat_picolibc)
 endif()
 add_library(chronos_example_mps2_board_picolibc OBJECT board/board.cpp picolibc/picolibc_support.cpp)
 target_include_directories(chronos_example_mps2_board_picolibc PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/board/include")
+# picolibc's crt0 does the start-up, so only the kit's console/register part is linked.
 target_link_libraries(chronos_example_mps2_board_picolibc PUBLIC chronos::compat_picolibc
-                      chronos::timekeeping chronos::clockevent)
+                      chronos::timekeeping chronos::clockevent chronos::board_mps2_console)
 target_compile_options(chronos_example_mps2_board_picolibc PRIVATE -fno-exceptions -fno-rtti)
 
 add_executable(qemu_std_chrono_picolibc picolibc/main.c)
@@ -61,8 +62,8 @@ target_link_libraries(qemu_std_chrono_picolibc PRIVATE chronos_example_mps2_boar
 target_compile_options(qemu_std_chrono_picolibc PRIVATE -Wall -Wextra -Werror)
 target_link_options(qemu_std_chrono_picolibc PRIVATE
     "LINKER:--defsym=__stack_size=0x2000"
-    "LINKER:--defsym=__stack_top=__stack"
-    "LINKER:--defsym=__stack_bottom=__stack-0x2000"
+    "LINKER:--defsym=__stack_top__=__stack"
+    "LINKER:--defsym=__stack_bottom__=__stack-0x2000"
     "LINKER:-Map=$<TARGET_FILE_DIR:qemu_std_chrono_picolibc>/qemu_std_chrono_picolibc.map"
     "LINKER:--cref")
 if(Python3_Interpreter_FOUND AND CHRONOS_QEMU_SYSTEM_ARM)

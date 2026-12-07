@@ -99,6 +99,28 @@ TEST(discipline, first_sample_steps_realtime_and_acquires)
 
 // ── validation ──────────────────────────────────────────────────
 
+TEST(discipline, observation_delay_is_diagnostic_only)
+{
+    // time_observation::delay means round-trip for NTP and one-way for PTP; the engine must
+    // bound and weigh samples by uncertainty alone, so the delay value changes nothing.
+    sim_bench<4> a(opts(fast_config(), 5'000.0));
+    sim_bench<4> b(opts(fast_config(), 5'000.0));
+    const auto run = [](sim_bench<4>& bench, nanoseconds delay) {
+        bench.run_until(bench.true_ns() + 40 * k_ns, k_ns, [&](sim_bench<4>& s) {
+            auto o = s.observation(1, 0.0, 1us, trust_level::authenticated);
+            o.delay = delay;
+            s.deliver(o);
+        });
+    };
+    run(a, 0ns);
+    run(b, 3s);
+    EXPECT_EQ(a.engine().stats().rejected_malformed, 0U);
+    EXPECT_EQ(b.engine().stats().rejected_malformed, 0U);
+    EXPECT_EQ(a.engine().stats().steps, b.engine().stats().steps);
+    EXPECT_EQ(a.realtime_error(), b.realtime_error());
+    EXPECT_EQ(a.tk.quality().max_error, b.tk.quality().max_error);
+}
+
 TEST(discipline, rejects_malformed_stale_untrusted_and_replayed_observations)
 {
     sim_bench<4> b(opts());

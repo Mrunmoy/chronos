@@ -77,6 +77,26 @@ TEST(arithmetic, checked_and_saturating)
     EXPECT_EQ(to_nanoseconds(std::chrono::duration<int64_t>{INT64_MAX}).error(), errc::overflow);
 }
 
+TEST(arithmetic, saturating_sub_and_time_point_helpers)
+{
+    EXPECT_EQ(saturating_sub(nanoseconds{5}, nanoseconds{7}), nanoseconds{-2});
+    EXPECT_EQ(saturating_sub(nanoseconds::max(), nanoseconds{-1}), nanoseconds::max());
+    EXPECT_EQ(saturating_sub(nanoseconds::min(), nanoseconds{1}), nanoseconds::min());
+    EXPECT_EQ(saturating_sub(nanoseconds{0}, nanoseconds::min()), nanoseconds::max());
+    EXPECT_EQ(saturating_sub(nanoseconds{-1}, nanoseconds::min()), nanoseconds::max());
+
+    const monotonic_time lo{nanoseconds::min()};
+    const monotonic_time hi{nanoseconds::max()};
+    constexpr monotonic_time a{nanoseconds{100}};
+    EXPECT_EQ(saturating_diff(a, monotonic_time{nanoseconds{40}}), nanoseconds{60});
+    EXPECT_EQ(saturating_diff(hi, lo), nanoseconds::max());
+    EXPECT_EQ(saturating_diff(lo, hi), nanoseconds::min());
+    EXPECT_EQ(saturating_add(a, nanoseconds{-30}), monotonic_time{nanoseconds{70}});
+    EXPECT_EQ(saturating_add(hi, nanoseconds{1}), hi);
+    EXPECT_EQ(saturating_add(lo, nanoseconds{-1}), lo);
+    static_assert(saturating_diff(a, a) == nanoseconds{0});
+}
+
 TEST(arithmetic, div_round_all_modes_signed)
 {
     EXPECT_EQ(div_round(7, 2, rounding::toward_zero), 3);
