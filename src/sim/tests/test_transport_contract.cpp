@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/sim/testing/transport_contract.hpp"
-
 #include "chronos/sim/clocks.hpp"
 #include "chronos/sim/engine.hpp"
 #include "chronos/sim/network.hpp"
 #include "chronos/sim/oscillator.hpp"
 #include "chronos/sim/sim_transport.hpp"
+#include "chronos/sim/testing/transport_contract.hpp"
 
 #include <gtest/gtest.h>
 
@@ -57,7 +56,8 @@ struct sim_harness
         under_test = std::make_unique<sim_transport>(eng, net, a, ca);
         peer_transport = std::make_unique<sim_transport>(eng, net, b, cb);
         sink.on_rx = [this](const sync::endpoint&, std::span<const uint8_t> p,
-                            const sync::transport_timestamp&) { got.emplace_back(p.begin(), p.end()); };
+                            const sync::transport_timestamp&)
+        { got.emplace_back(p.begin(), p.end()); };
         (void)peer_transport->attach(sink);
     }
 
@@ -128,12 +128,8 @@ struct null_harness
     {
         return !up;
     }
-    void hold_tx(bool)
-    {
-    }
-    void pump()
-    {
-    }
+    void hold_tx(bool) {}
+    void pump() {}
     sync::endpoint peer()
     {
         return sync::endpoint::ipv4(192, 0, 2, 1, 123);

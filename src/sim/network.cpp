@@ -157,42 +157,44 @@ nanoseconds network::draw_jitter(link_state& l)
     const auto p = static_cast<double>(l.config.jitter_param.count());
     switch (l.config.jitter)
     {
-    case jitter_kind::none: return nanoseconds{0};
-    case jitter_kind::uniform:
-        return nanoseconds{static_cast<int64_t>(
-            l.random.below(static_cast<uint64_t>(l.config.jitter_param.count()) + 1U))};
-    case jitter_kind::normal:
-    {
-        const double x = l.random.normal(0.0, p);
-        return nanoseconds{round_to_i64(x < 0.0 ? -x : x)};
-    }
-    case jitter_kind::exponential: return nanoseconds{round_to_i64(l.random.exponential(p))};
+        case jitter_kind::none: return nanoseconds{0};
+        case jitter_kind::uniform:
+            return nanoseconds{static_cast<int64_t>(
+                l.random.below(static_cast<uint64_t>(l.config.jitter_param.count()) + 1U))};
+        case jitter_kind::normal:
+        {
+            const double x = l.random.normal(0.0, p);
+            return nanoseconds{round_to_i64(x < 0.0 ? -x : x)};
+        }
+        case jitter_kind::exponential: return nanoseconds{round_to_i64(l.random.exponential(p))};
     }
     return nanoseconds{0};
 }
 
 void network::schedule_arrival(link_state* l, true_time at, std::shared_ptr<const datagram> packet)
 {
-    m_engine.schedule_at(at, [this, l, packet] {
-        const auto it = m_bindings.find(packet->destination);
-        if (it == m_bindings.end())
-        {
-            if (l != nullptr)
-            {
-                ++l->stats.undeliverable;
-            }
-            return;
-        }
-        if (l != nullptr)
-        {
-            const int64_t delay = (m_engine.now() - packet->sent).count();
-            ++l->stats.delivered;
-            l->stats.delay_sum_ns += delay;
-            l->stats.delay_min_ns = std::min(l->stats.delay_min_ns, delay);
-            l->stats.delay_max_ns = std::max(l->stats.delay_max_ns, delay);
-        }
-        it->second.receiver->deliver(*packet);
-    });
+    m_engine.schedule_at(at,
+                         [this, l, packet]
+                         {
+                             const auto it = m_bindings.find(packet->destination);
+                             if (it == m_bindings.end())
+                             {
+                                 if (l != nullptr)
+                                 {
+                                     ++l->stats.undeliverable;
+                                 }
+                                 return;
+                             }
+                             if (l != nullptr)
+                             {
+                                 const int64_t delay = (m_engine.now() - packet->sent).count();
+                                 ++l->stats.delivered;
+                                 l->stats.delay_sum_ns += delay;
+                                 l->stats.delay_min_ns = std::min(l->stats.delay_min_ns, delay);
+                                 l->stats.delay_max_ns = std::max(l->stats.delay_max_ns, delay);
+                             }
+                             it->second.receiver->deliver(*packet);
+                         });
 }
 
 void network::transmit(node_id from, const sync::endpoint& source,
@@ -239,8 +241,8 @@ void network::transmit(node_id from, const sync::endpoint& source,
     {
         start = std::max(start, l->busy_until);
         const uint128 bits = static_cast<uint128>(payload.size()) * 8U * 1'000'000'000U;
-        serialisation = nanoseconds{static_cast<int64_t>(
-            (bits + l->config.bandwidth_bps - 1U) / l->config.bandwidth_bps)};
+        serialisation = nanoseconds{
+            static_cast<int64_t>((bits + l->config.bandwidth_bps - 1U) / l->config.bandwidth_bps)};
         l->busy_until = start + serialisation;
     }
     nanoseconds extra{0};

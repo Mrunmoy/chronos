@@ -70,7 +70,7 @@ struct sim_transport_config
 struct sim_transport_stats
 {
     uint64_t accepted{0};
-    uint64_t rejected{0};       ///< send() calls that returned an error.
+    uint64_t rejected{0}; ///< send() calls that returned an error.
     uint64_t transmitted{0};
     uint64_t completed_ok{0};
     uint64_t completed_error{0}; ///< cancelled or unavailable completions.

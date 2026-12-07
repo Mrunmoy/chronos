@@ -51,7 +51,9 @@ true_time sim_clocksource::time_of_extended(uint64_t extended) const
 uint64_t sim_clocksource::raw_register() const
 {
     const uint64_t value = masked_at(m_engine.now());
-    return m_config.direction == ::chronos::clocksource::count_direction::down ? m_info.mask() - value : value;
+    return m_config.direction == ::chronos::clocksource::count_direction::down
+               ? m_info.mask() - value
+               : value;
 }
 
 uint64_t sim_clocksource::read() const noexcept
@@ -64,10 +66,12 @@ uint64_t sim_clocksource::read() const noexcept
             m_rng.below(static_cast<uint64_t>(m_config.read_jitter.count()) + 1U))};
     }
     const uint64_t value = masked_at(m_engine.now() + delay);
-    const uint64_t reg =
-        m_config.direction == ::chronos::clocksource::count_direction::down ? m_info.mask() - value : value;
+    const uint64_t reg = m_config.direction == ::chronos::clocksource::count_direction::down
+                             ? m_info.mask() - value
+                             : value;
     // Driver-side normalisation to an up-counting value.
-    return m_config.direction == ::chronos::clocksource::count_direction::down ? m_info.mask() - reg : reg;
+    return m_config.direction == ::chronos::clocksource::count_direction::down ? m_info.mask() - reg
+                                                                               : reg;
 }
 
 // ── overflow counter ────────────────────────────────────────────
@@ -118,29 +122,34 @@ void sim_overflow_counter::stop() noexcept
 void sim_overflow_counter::schedule_wrap()
 {
     const true_time at = m_source.time_of_extended(m_next_wrap);
-    m_wrap_event = m_engine.schedule_at(at, [this] {
-        m_wrap_event = 0;
-        ++m_wraps;
-        m_pending = true;
-        m_next_wrap += uint64_t{1} << m_source.info().width_bits;
-        if (m_drop > 0U)
-        {
-            --m_drop;
-        }
-        else if (m_isr_event == 0)
-        {
-            m_isr_event = m_engine.schedule_after(m_latency, [this] {
-                m_isr_event = 0;
-                ++m_serviced;
-                if (m_isr)
-                {
-                    m_isr();
-                }
-                m_pending = false;
-            });
-        }
-        schedule_wrap();
-    });
+    m_wrap_event =
+        m_engine.schedule_at(at,
+                             [this]
+                             {
+                                 m_wrap_event = 0;
+                                 ++m_wraps;
+                                 m_pending = true;
+                                 m_next_wrap += uint64_t{1} << m_source.info().width_bits;
+                                 if (m_drop > 0U)
+                                 {
+                                     --m_drop;
+                                 }
+                                 else if (m_isr_event == 0)
+                                 {
+                                     m_isr_event = m_engine.schedule_after(m_latency,
+                                                                           [this]
+                                                                           {
+                                                                               m_isr_event = 0;
+                                                                               ++m_serviced;
+                                                                               if (m_isr)
+                                                                               {
+                                                                                   m_isr();
+                                                                               }
+                                                                               m_pending = false;
+                                                                           });
+                                 }
+                                 schedule_wrap();
+                             });
 }
 
 } // namespace chronos::sim

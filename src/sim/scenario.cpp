@@ -75,7 +75,8 @@ sim_node& scenario::add_node(node_config config)
     m_trace.set_parameter(p + "temperature_points", static_cast<uint64_t>(o.temperature.size()));
     m_trace.set_parameter(p + "random_walk_ppm_per_sqrt_s", o.random_walk_ppm_per_sqrt_s);
     m_trace.set_parameter(p + "segment_ns", o.segment.count());
-    m_trace.set_parameter(p + "counter_width_bits", static_cast<uint64_t>(config.counter.width_bits));
+    m_trace.set_parameter(p + "counter_width_bits",
+                          static_cast<uint64_t>(config.counter.width_bits));
     m_trace.set_parameter(p + "counter_quantum_ticks", config.counter.quantum_ticks);
     m_trace.set_parameter(p + "counter_read_latency_ns", config.counter.read_latency.count());
 
@@ -99,8 +100,10 @@ void scenario::at(true_time when, std::function<void()> fn)
 void scenario::schedule_partition(true_time from, true_time to, std::vector<node_id> side_a,
                                   std::vector<node_id> side_b)
 {
-    m_engine.schedule_at(from, [this, side_a, side_b] { m_network.set_partition(side_a, side_b, true); }, -1);
-    m_engine.schedule_at(to, [this, side_a, side_b] { m_network.set_partition(side_a, side_b, false); }, -1);
+    m_engine.schedule_at(
+        from, [this, side_a, side_b] { m_network.set_partition(side_a, side_b, true); }, -1);
+    m_engine.schedule_at(
+        to, [this, side_a, side_b] { m_network.set_partition(side_a, side_b, false); }, -1);
 }
 
 void scenario::schedule_transport_state(true_time when, sim_transport& t,

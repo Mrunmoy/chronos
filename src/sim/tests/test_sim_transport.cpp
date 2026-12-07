@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/sim/sim_transport.hpp"
-
 #include "chronos/sim/clocks.hpp"
 #include "chronos/sim/oscillator.hpp"
+#include "chronos/sim/sim_transport.hpp"
 
 #include <gtest/gtest.h>
 
@@ -62,12 +61,10 @@ struct bench
                  std::vector<tx_record>& tx)
     {
         o.on_rx = [this, &rx](const sync::endpoint& s, std::span<const uint8_t> p,
-                              const sync::transport_timestamp& ts) {
-            rx.push_back({s, std::vector<uint8_t>(p.begin(), p.end()), ts, eng.now()});
-        };
-        o.on_tx = [this, &tx](uint32_t token, errc st, const sync::transport_timestamp& ts) {
-            tx.push_back({token, st, ts, eng.now()});
-        };
+                              const sync::transport_timestamp& ts)
+        { rx.push_back({s, std::vector<uint8_t>(p.begin(), p.end()), ts, eng.now()}); };
+        o.on_tx = [this, &tx](uint32_t token, errc st, const sync::transport_timestamp& ts)
+        { tx.push_back({token, st, ts, eng.now()}); };
         ASSERT_EQ(t.attach(o), errc::ok);
     }
 
@@ -106,7 +103,8 @@ TEST(sim_transport, hardware_timestamps_are_taken_at_wire_time)
     b.observe(server, so, srx, stx);
     // Server hook: echo every request back to its sender.
     so.on_rx = [&](const sync::endpoint& src, std::span<const uint8_t> p,
-                   const sync::transport_timestamp& ts) {
+                   const sync::transport_timestamp& ts)
+    {
         srx.push_back({src, std::vector<uint8_t>(p.begin(), p.end()), ts, b.eng.now()});
         sync::tx_request reply;
         reply.destination = src;
@@ -126,10 +124,10 @@ TEST(sim_transport, hardware_timestamps_are_taken_at_wire_time)
     ASSERT_EQ(client.send(r), errc::ok);
     b.eng.run_all(1000);
 
-    const true_time t1 = true_time{1ms + 2us};    // client departure
-    const true_time t2 = t1 + 105us;              // server arrival (asymmetric +5 us)
-    const true_time t3 = t2 + 1us;                // server departure (default service time)
-    const true_time t4 = t3 + 95us;               // client arrival
+    const true_time t1 = true_time{1ms + 2us}; // client departure
+    const true_time t2 = t1 + 105us;           // server arrival (asymmetric +5 us)
+    const true_time t3 = t2 + 1us;             // server departure (default service time)
+    const true_time t4 = t3 + 95us;            // client arrival
     ASSERT_EQ(ctx.size(), 1U);
     EXPECT_EQ(ctx[0].ts.kind, sync::timestamp_kind::hardware);
     EXPECT_EQ(ctx[0].ts.value.count() % 8, 0);

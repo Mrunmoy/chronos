@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "chronos/sim/scenario.hpp"
+#include "exchange.hpp"
 
 #include <gtest/gtest.h>
 
@@ -9,8 +10,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-#include "exchange.hpp"
 
 namespace chronos::sim
 {
@@ -33,7 +32,8 @@ std::string run_golden(uint64_t seed)
     a.oscillator.nominal_hz = 19'200'000;
     a.oscillator.offset_ppm = 1.5;
     a.oscillator.temp_linear_ppm_per_c = 0.02;
-    a.oscillator.temperature = {{true_time{0s}, 20.0}, {true_time{60s}, 35.0}, {true_time{120s}, 15.0}};
+    a.oscillator.temperature = {
+        {true_time{0s}, 20.0}, {true_time{60s}, 35.0}, {true_time{120s}, 15.0}};
     a.counter.width_bits = 32;
     a.counter.read_jitter = 40ns;
 
@@ -118,7 +118,8 @@ std::string run_golden(uint64_t seed)
             auto client = std::make_unique<test::poll_client>(s.eng(), ct, ep);
             const std::string node = n->name();
             const std::string kind = std::string{"x_"} + name;
-            client->on_result = [&s, &tr, node, kind](const test::exchange_result& r) {
+            client->on_result = [&s, &tr, node, kind](const test::exchange_result& r)
+            {
                 tr.add_row({s.eng().now().time_since_epoch().count(), node, kind, r.sequence, r.t1,
                             r.t2, r.t4});
             };
@@ -145,19 +146,23 @@ std::string run_golden(uint64_t seed)
     nb.clockevent()->set_handler(&alarm);
     (void)nb.clockevent()->program(ticks{3277});
     // A missed alarm is never re-armed by its handler; the watchdog restarts the chain.
-    s.sample_every(true_time{0s}, 1s, [&] {
-        if (!nb.clockevent()->armed())
-        {
-            (void)nb.clockevent()->program(ticks{(nb.counter().read() + 3277U) & 0xFFFFFFU});
-        }
-        for (sim_node* n : {&na, &nb, &nc})
-        {
-            tr.add_row({s.eng().now().time_since_epoch().count(), n->name(), std::string{"sample"},
-                        n->counter().read(), n->osc().frequency_error_at(s.eng().now()),
-                        n->free_clock().monotonic_now().time_since_epoch().count(),
-                        static_cast<int64_t>(n->osc().segments_generated())});
-        }
-    });
+    s.sample_every(true_time{0s}, 1s,
+                   [&]
+                   {
+                       if (!nb.clockevent()->armed())
+                       {
+                           (void)nb.clockevent()->program(
+                               ticks{(nb.counter().read() + 3277U) & 0xFFFFFFU});
+                       }
+                       for (sim_node* n : {&na, &nb, &nc})
+                       {
+                           tr.add_row({s.eng().now().time_since_epoch().count(), n->name(),
+                                       std::string{"sample"}, n->counter().read(),
+                                       n->osc().frequency_error_at(s.eng().now()),
+                                       n->free_clock().monotonic_now().time_since_epoch().count(),
+                                       static_cast<int64_t>(n->osc().segments_generated())});
+                       }
+                   });
 
     s.schedule_partition(true_time{40s}, true_time{45s}, {na.id(), nb.id(), nc.id()},
                          {s.reference().id()});

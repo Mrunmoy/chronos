@@ -76,9 +76,9 @@ double oscillator::temperature_at(int64_t t_ns) const noexcept
     {
         return profile.back().celsius;
     }
-    const auto next = std::upper_bound(
-        profile.begin(), profile.end(), t_ns,
-        [](int64_t t, const temperature_point& p) { return t < p.at.time_since_epoch().count(); });
+    const auto next = std::upper_bound(profile.begin(), profile.end(), t_ns,
+                                       [](int64_t t, const temperature_point& p)
+                                       { return t < p.at.time_since_epoch().count(); });
     const auto prev = next - 1;
     const int64_t ta = prev->at.time_since_epoch().count();
     const int64_t tb = next->at.time_since_epoch().count();
@@ -95,7 +95,8 @@ double oscillator::y_for(int64_t t0, int64_t t1)
     double y = m_config.offset_ppm * 1e-6;
     y += (m_config.aging_ppm_per_day * 1e-6) *
          (static_cast<double>(mid) / static_cast<double>(k_ns_per_day));
-    y += (m_config.temp_linear_ppm_per_c * dt_c + m_config.temp_quadratic_ppm_per_c2 * (dt_c * dt_c)) *
+    y += (m_config.temp_linear_ppm_per_c * dt_c +
+          m_config.temp_quadratic_ppm_per_c2 * (dt_c * dt_c)) *
          1e-6;
     y += m_rw;
     y += m_steps_sum;
@@ -194,7 +195,8 @@ true_time oscillator::time_at_ticks(uint64_t target)
     const segment& first = m_segments.front();
     if (target <= first.whole0)
     {
-        if (first.t0 == m_config.start.time_since_epoch().count() && target <= m_config.initial_ticks)
+        if (first.t0 == m_config.start.time_since_epoch().count() &&
+            target <= m_config.initial_ticks)
         {
             return m_config.start;
         }

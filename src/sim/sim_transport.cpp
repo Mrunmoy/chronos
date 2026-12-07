@@ -123,8 +123,8 @@ errc sim_transport::send(const sync::tx_request& request) noexcept
 
 sim_transport::tx_entry sim_transport::request_entry(const sync::tx_request& r)
 {
-    return tx_entry{r.token, r.destination, std::vector<uint8_t>(r.payload.begin(), r.payload.end()),
-                   r.want_tx_timestamp};
+    return tx_entry{r.token, r.destination,
+                    std::vector<uint8_t>(r.payload.begin(), r.payload.end()), r.want_tx_timestamp};
 }
 
 errc sim_transport::cancel(uint32_t token) noexcept
@@ -192,14 +192,16 @@ void sim_transport::schedule_service()
         return;
     }
     std::weak_ptr<bool> alive = m_alive;
-    m_service_event = m_engine.schedule_after(m_config.tx_service_time, [this, alive] {
-        if (alive.expired())
-        {
-            return;
-        }
-        m_service_event = 0;
-        service();
-    });
+    m_service_event = m_engine.schedule_after(m_config.tx_service_time,
+                                              [this, alive]
+                                              {
+                                                  if (alive.expired())
+                                                  {
+                                                      return;
+                                                  }
+                                                  m_service_event = 0;
+                                                  service();
+                                              });
 }
 
 void sim_transport::service()
@@ -238,22 +240,24 @@ void sim_transport::complete_later(uint32_t token, errc status, sync::transport_
     {
         ++m_stats.completed_error;
     }
-    post(delay, [this, token, status, ts, stamp_software](sync::transport_observer& o) {
-        o.on_tx_complete(token, status, stamp_software ? sw_stamp() : ts);
-    });
+    post(delay, [this, token, status, ts, stamp_software](sync::transport_observer& o)
+         { o.on_tx_complete(token, status, stamp_software ? sw_stamp() : ts); });
 }
 
 void sim_transport::post(nanoseconds delay, std::function<void(sync::transport_observer&)> fn)
 {
     std::weak_ptr<bool> alive = m_alive;
     const uint64_t generation = m_generation;
-    m_engine.schedule_after(delay, [this, alive, generation, fn = std::move(fn)] {
-        if (alive.expired() || generation != m_generation || m_observer == nullptr)
-        {
-            return;
-        }
-        fn(*m_observer);
-    });
+    m_engine.schedule_after(delay,
+                            [this, alive, generation, fn = std::move(fn)]
+                            {
+                                if (alive.expired() || generation != m_generation ||
+                                    m_observer == nullptr)
+                                {
+                                    return;
+                                }
+                                fn(*m_observer);
+                            });
 }
 
 void sim_transport::deliver(const datagram& packet)
@@ -266,14 +270,16 @@ void sim_transport::deliver(const datagram& packet)
     }
     ++m_rx_pending;
     const bool hw = m_config.hardware_clock != nullptr;
-    const sync::transport_timestamp hw_ts = hw ? hw_stamp(m_engine.now()) : sync::transport_timestamp{};
+    const sync::transport_timestamp hw_ts =
+        hw ? hw_stamp(m_engine.now()) : sync::transport_timestamp{};
     std::weak_ptr<bool> alive = m_alive;
     const uint64_t generation = m_generation;
     auto source = packet.source;
     auto payload = packet.payload;
     m_engine.schedule_after(
         m_config.sw_rx_latency,
-        [this, alive, generation, hw, hw_ts, source, payload = std::move(payload)] {
+        [this, alive, generation, hw, hw_ts, source, payload = std::move(payload)]
+        {
             if (alive.expired())
             {
                 return;
@@ -288,7 +294,8 @@ void sim_transport::deliver(const datagram& packet)
             ++m_stats.received;
             const sync::transport_timestamp ts =
                 hw ? hw_ts
-                   : (m_config.software_clock != nullptr ? sw_stamp() : sync::transport_timestamp{});
+                   : (m_config.software_clock != nullptr ? sw_stamp()
+                                                         : sync::transport_timestamp{});
             m_observer->on_receive(source, payload, ts);
         });
 }
@@ -307,8 +314,8 @@ sync::transport_timestamp sim_transport::sw_stamp() const
 {
     sync::transport_timestamp ts;
     ts.kind = sync::timestamp_kind::software;
-    ts.value = quantise(m_config.software_clock->monotonic_now().time_since_epoch(),
-                        m_config.sw_quantum);
+    ts.value =
+        quantise(m_config.software_clock->monotonic_now().time_since_epoch(), m_config.sw_quantum);
     ts.uncertainty = m_config.sw_quantum;
     return ts;
 }

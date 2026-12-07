@@ -83,7 +83,8 @@ bool engine::cancel(event_id id) noexcept
 
 bool engine::pending(event_id id) const noexcept
 {
-    return m_index.find(id) != m_index.end() || (id != 0 && id == m_running && !m_running_cancelled);
+    return m_index.find(id) != m_index.end() ||
+           (id != 0 && id == m_running && !m_running_cancelled);
 }
 
 true_time engine::next_event_time() const noexcept

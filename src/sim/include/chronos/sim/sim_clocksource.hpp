@@ -32,7 +32,8 @@ struct sim_clocksource_config
 {
     uint32_t width_bits{32}; ///< 1..64
     ::chronos::clocksource::count_direction direction{::chronos::clocksource::count_direction::up};
-    ::chronos::clocksource::clocksource_flags flags{::chronos::clocksource::clocksource_flags::stable};
+    ::chronos::clocksource::clocksource_flags flags{
+        ::chronos::clocksource::clocksource_flags::stable};
     uint32_t frequency_tolerance_ppm{100};
     nanoseconds read_latency{0}; ///< Sample point after the read call.
     nanoseconds read_jitter{0};  ///< Additional uniform [0, read_jitter] sample delay.

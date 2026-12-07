@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
-#include "chronos/sim/sim_clocksource.hpp"
-
 #include "chronos/clocksource/counter_extender.hpp"
+#include "chronos/sim/sim_clocksource.hpp"
 
 #include <gtest/gtest.h>
 

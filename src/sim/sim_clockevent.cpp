@@ -21,8 +21,9 @@ sim_clockevent::sim_clockevent(engine& eng, sim_clocksource& source,
     m_info.source_frequency_hz = source.info().frequency_hz;
     m_info.features = config.features;
     m_info.min_delta_ticks = config.min_delta_ticks;
-    m_info.max_delta_ticks =
-        (config.max_delta_ticks == 0U || config.max_delta_ticks > half) ? half : config.max_delta_ticks;
+    m_info.max_delta_ticks = (config.max_delta_ticks == 0U || config.max_delta_ticks > half)
+                                 ? half
+                                 : config.max_delta_ticks;
     m_info.wakeup_latency = config.irq_latency;
 }
 
@@ -72,27 +73,31 @@ void sim_clockevent::arm(true_time irq_at)
             m_rng.below(static_cast<uint64_t>(m_config.irq_jitter.count()) + 1U))};
     }
     m_fire_at = irq_at + latency;
-    m_event = m_engine.schedule_at(m_fire_at, [this] {
-        m_event = 0;
-        // Draw for every expiry so the stream position does not depend on the probability.
-        const bool lost = m_rng.bernoulli(m_config.miss_probability);
-        if (m_miss_next > 0U)
-        {
-            --m_miss_next;
-            ++m_stats.missed;
-            return;
-        }
-        if (lost)
-        {
-            ++m_stats.missed;
-            return;
-        }
-        if (m_handler != nullptr)
-        {
-            ++m_stats.fired;
-            m_handler->on_clockevent(ticks{m_source.masked_at(m_engine.now())});
-        }
-    });
+    m_event = m_engine.schedule_at(m_fire_at,
+                                   [this]
+                                   {
+                                       m_event = 0;
+                                       // Draw for every expiry so the stream position does not
+                                       // depend on the probability.
+                                       const bool lost = m_rng.bernoulli(m_config.miss_probability);
+                                       if (m_miss_next > 0U)
+                                       {
+                                           --m_miss_next;
+                                           ++m_stats.missed;
+                                           return;
+                                       }
+                                       if (lost)
+                                       {
+                                           ++m_stats.missed;
+                                           return;
+                                       }
+                                       if (m_handler != nullptr)
+                                       {
+                                           ++m_stats.fired;
+                                           m_handler->on_clockevent(
+                                               ticks{m_source.masked_at(m_engine.now())});
+                                       }
+                                   });
 }
 
 void sim_clockevent::cancel() noexcept

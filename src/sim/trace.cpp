@@ -95,8 +95,8 @@ void trace_recorder::add_row(const std::vector<trace_value>& values)
 
 std::string trace_recorder::csv() const
 {
-    std::string out = "# chronos-sim trace v1\n# scenario=" + m_scenario + "\n# seed=" +
-                      format(trace_value{m_seed}) + "\n";
+    std::string out = "# chronos-sim trace v1\n# scenario=" + m_scenario +
+                      "\n# seed=" + format(trace_value{m_seed}) + "\n";
     for (const auto& [key, value] : m_parameters)
     {
         out += "# " + key + "=" + value + "\n";

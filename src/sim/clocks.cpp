@@ -74,7 +74,8 @@ void reference_clock::schedule_rate_error(true_time at, int64_t ppb)
 {
     m_engine.schedule_at(
         at,
-        [this, ppb] {
+        [this, ppb]
+        {
             fold_rate();
             m_rate_ppb = ppb;
         },
@@ -94,7 +95,8 @@ void reference_clock::schedule_leap(true_time announce, true_time at, leap_indic
     m_engine.schedule_at(announce, [this, kind] { m_leap = kind; }, -1);
     m_engine.schedule_at(
         at,
-        [this, kind] {
+        [this, kind]
+        {
             if (kind == leap_indicator::insert)
             {
                 m_leap_offset -= k_ns_per_s;

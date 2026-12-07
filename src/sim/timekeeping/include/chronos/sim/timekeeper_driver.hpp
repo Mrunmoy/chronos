@@ -42,8 +42,8 @@ public:
         {
             return e;
         }
-        m_event = m_engine.schedule_periodic(m_engine.now() + period, period,
-                                             [this] { m_timekeeper.update(); }, -10);
+        m_event = m_engine.schedule_periodic(
+            m_engine.now() + period, period, [this] { m_timekeeper.update(); }, -10);
         return errc::ok;
     }
 

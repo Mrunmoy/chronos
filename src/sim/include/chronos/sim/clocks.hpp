@@ -87,9 +87,12 @@ struct reference_clock_config
     /// UTC (POSIX realtime) at true time zero.
     realtime_time utc_at_start{};
     int16_t tai_minus_utc_s{37};
-    clock_quality quality{sync_state::synchronised, trust_level::local_authority,
-                          leap_indicator::none,     nanoseconds{0},
-                          nanoseconds{0},           true,
+    clock_quality quality{sync_state::synchronised,
+                          trust_level::local_authority,
+                          leap_indicator::none,
+                          nanoseconds{0},
+                          nanoseconds{0},
+                          true,
                           37};
 };
 

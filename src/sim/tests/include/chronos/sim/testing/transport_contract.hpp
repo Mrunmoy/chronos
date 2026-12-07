@@ -110,8 +110,8 @@ class datagram_transport_contract : public ::testing::Test
 protected:
     static constexpr std::size_t k_queue_probe_limit = 65'536;
 
-    [[nodiscard]] sync::tx_request request_to_peer(std::span<const uint8_t> payload,
-                                                   uint32_t token, bool want_ts = false)
+    [[nodiscard]] sync::tx_request request_to_peer(std::span<const uint8_t> payload, uint32_t token,
+                                                   bool want_ts = false)
     {
         sync::tx_request r;
         r.destination = h.peer();
@@ -138,7 +138,7 @@ protected:
 #define CHRONOS_CONTRACT_REQUIRE_AVAILABLE()                                                       \
     if (!this->make_available())                                                                   \
     {                                                                                              \
-        GTEST_SKIP() << "transport cannot be made available";                                     \
+        GTEST_SKIP() << "transport cannot be made available";                                      \
     }
 
 TYPED_TEST_SUITE_P(datagram_transport_contract);
@@ -480,19 +480,16 @@ TYPED_TEST_P(datagram_transport_contract, tx_timestamp_only_when_requested_and_s
     t.detach();
 }
 
-REGISTER_TYPED_TEST_SUITE_P(datagram_transport_contract, caps_are_consistent_with_availability,
-                            attach_is_exclusive_and_detach_is_idempotent,
-                            send_without_observer_is_refused,
-                            unavailable_send_fails_fast_and_never_completes,
-                            accepted_send_completes_exactly_once, payload_is_copied_on_send,
-                            invalid_requests_are_rejected_without_completion,
-                            queue_is_bounded_and_never_overcompletes,
-                            cancel_unknown_token_is_not_found,
-                            cancel_queued_request_completes_cancelled_once,
-                            losing_the_link_never_reports_queued_requests_as_sent,
-                            no_callbacks_after_detach, observer_may_be_destroyed_after_detach,
-                            receive_delivers_payload_and_honours_timestamp_caps,
-                            tx_timestamp_only_when_requested_and_supported);
+REGISTER_TYPED_TEST_SUITE_P(
+    datagram_transport_contract, caps_are_consistent_with_availability,
+    attach_is_exclusive_and_detach_is_idempotent, send_without_observer_is_refused,
+    unavailable_send_fails_fast_and_never_completes, accepted_send_completes_exactly_once,
+    payload_is_copied_on_send, invalid_requests_are_rejected_without_completion,
+    queue_is_bounded_and_never_overcompletes, cancel_unknown_token_is_not_found,
+    cancel_queued_request_completes_cancelled_once,
+    losing_the_link_never_reports_queued_requests_as_sent, no_callbacks_after_detach,
+    observer_may_be_destroyed_after_detach, receive_delivers_payload_and_honours_timestamp_caps,
+    tx_timestamp_only_when_requested_and_supported);
 
 } // namespace chronos::sim::testing
 

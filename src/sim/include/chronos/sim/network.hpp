@@ -163,7 +163,8 @@ private:
 
     struct endpoint_less
     {
-        [[nodiscard]] bool operator()(const sync::endpoint& a, const sync::endpoint& b) const noexcept;
+        [[nodiscard]] bool operator()(const sync::endpoint& a,
+                                      const sync::endpoint& b) const noexcept;
     };
 
     [[nodiscard]] link_state* find_link(node_id from, node_id to) noexcept;

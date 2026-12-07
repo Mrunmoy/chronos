@@ -65,9 +65,9 @@ struct oscillator_config
     /// after the last point.
     std::vector<temperature_point> temperature{};
     double random_walk_ppm_per_sqrt_s{0.0};
-    uint64_t seed{0}; ///< Random-walk stream seed.
+    uint64_t seed{0};                             ///< Random-walk stream seed.
     nanoseconds segment{std::chrono::seconds{1}}; ///< 1 us .. 1 h.
-    true_time start{};          ///< Phase is initial_ticks at this instant.
+    true_time start{};                            ///< Phase is initial_ticks at this instant.
     uint64_t initial_ticks{0};
     std::size_t history_segments{std::size_t{1} << 16U};
 };
@@ -129,7 +129,7 @@ private:
         uint64_t whole0; // whole ticks at t0
         uint128 rem0;    // remainder at t0, in units of 1 / k_denominator ticks
         uint128 rate;    // f * (2^48 + y_q): remainder units per ns
-        int64_t y_q;    // y * 2^48
+        int64_t y_q;     // y * 2^48
     };
 
     void generate_next();
@@ -145,8 +145,8 @@ private:
     double m_steps_sum{0.0};
     std::map<int64_t, double> m_steps; // true ns -> summed delta (fraction)
     std::deque<segment> m_segments;
-    int64_t m_t_end{0};       // end of the generated timeline (ns)
-    uint64_t m_whole_end{0};  // phase at m_t_end
+    int64_t m_t_end{0};      // end of the generated timeline (ns)
+    uint64_t m_whole_end{0}; // phase at m_t_end
     uint128 m_rem_end{0};
     uint64_t m_generated{0};
 };

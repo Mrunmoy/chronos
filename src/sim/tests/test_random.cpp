@@ -2,15 +2,13 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "chronos/sim/random.hpp"
+#include "sim_vectors.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
 #include <limits>
-
-#include "sim_vectors.hpp"
-
 
 namespace chronos::sim
 {
@@ -65,8 +63,9 @@ TEST(det_log, within_two_ulp_of_correctly_rounded_reference)
     for (const auto& v : k_log_vectors)
     {
         const double got = det_log(v.x);
-        const double ulp = std::nextafter(std::fabs(v.expected), std::numeric_limits<double>::infinity()) -
-                           std::fabs(v.expected);
+        const double ulp =
+            std::nextafter(std::fabs(v.expected), std::numeric_limits<double>::infinity()) -
+            std::fabs(v.expected);
         const double tol = v.expected == 0.0 ? 0.0 : 2.0 * ulp;
         EXPECT_NEAR(got, v.expected, tol) << "x=" << v.x;
     }

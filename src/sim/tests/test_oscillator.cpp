@@ -2,13 +2,12 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "chronos/sim/oscillator.hpp"
+#include "sim_vectors.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
-
-#include "sim_vectors.hpp"
 
 namespace chronos::sim
 {
@@ -33,7 +32,8 @@ oscillator_config config_from(const oscillator_case& c)
     cfg.initial_ticks = c.initial_ticks;
     for (int i = 0; i < c.temperature_count; ++i)
     {
-        cfg.temperature.push_back({true_time{nanoseconds{c.temperature[i].t_ns}}, c.temperature[i].value});
+        cfg.temperature.push_back(
+            {true_time{nanoseconds{c.temperature[i].t_ns}}, c.temperature[i].value});
     }
     cfg.history_segments = std::size_t{1} << 20U;
     return cfg;

@@ -62,20 +62,24 @@ TEST(long_run, thirty_days_of_32_bit_counter_with_drift_into_timekeeper)
     uint64_t checks = 0;
     bool monotonic = true;
     double worst_raw_vs_counter_ns = 0.0;
-    eng.schedule_periodic(true_time{0s}, 1s, [&] {
-        const int64_t raw = tk.raw_monotonic_now().time_since_epoch().count();
-        const int64_t mono = tk.monotonic_now().time_since_epoch().count();
-        monotonic = monotonic && raw >= last_raw && mono >= last_mono;
-        last_raw = raw;
-        last_mono = mono;
-        ++checks;
-        if (checks % 3600U == 0U)
+    eng.schedule_periodic(
+        true_time{0s}, 1s,
+        [&]
         {
-            // raw_monotonic is the counter at nominal rate: compare with the exact conversion.
-            const double diff = static_cast<double>(raw - osc.nominal_ns_at(eng.now()));
-            worst_raw_vs_counter_ns = std::max(worst_raw_vs_counter_ns, std::fabs(diff));
-        }
-    }, 100);
+            const int64_t raw = tk.raw_monotonic_now().time_since_epoch().count();
+            const int64_t mono = tk.monotonic_now().time_since_epoch().count();
+            monotonic = monotonic && raw >= last_raw && mono >= last_mono;
+            last_raw = raw;
+            last_mono = mono;
+            ++checks;
+            if (checks % 3600U == 0U)
+            {
+                // raw_monotonic is the counter at nominal rate: compare with the exact conversion.
+                const double diff = static_cast<double>(raw - osc.nominal_ns_at(eng.now()));
+                worst_raw_vs_counter_ns = std::max(worst_raw_vs_counter_ns, std::fabs(diff));
+            }
+        },
+        100);
 
     eng.run_until(true_time{std::chrono::hours{24 * k_days}});
 
@@ -110,7 +114,8 @@ TEST(long_run, repeated_rollover_of_narrow_counter_with_overflow_interrupts)
     oc.nominal_hz = 32'768;
     oc.offset_ppm = -20.0;
     oc.temp_quadratic_ppm_per_c2 = -0.034;
-    oc.temperature = {{true_time{0s}, 25.0}, {true_time{std::chrono::hours{24 * 15}}, -5.0},
+    oc.temperature = {{true_time{0s}, 25.0},
+                      {true_time{std::chrono::hours{24 * 15}}, -5.0},
                       {true_time{std::chrono::hours{24 * 30}}, 25.0}};
     oc.segment = 60s;
     oscillator osc{oc};
@@ -123,12 +128,14 @@ TEST(long_run, repeated_rollover_of_narrow_counter_with_overflow_interrupts)
     uint64_t mismatches = 0;
     uint64_t last = 0;
     bool increasing = true;
-    eng.schedule_periodic(true_time{0s}, 977ms, [&] {
-        const uint64_t v = ext.read();
-        mismatches += (v != counter.extended_at(eng.now())) ? 1U : 0U;
-        increasing = increasing && v >= last;
-        last = v;
-    });
+    eng.schedule_periodic(true_time{0s}, 977ms,
+                          [&]
+                          {
+                              const uint64_t v = ext.read();
+                              mismatches += (v != counter.extended_at(eng.now())) ? 1U : 0U;
+                              increasing = increasing && v >= last;
+                              last = v;
+                          });
     eng.run_until(true_time{std::chrono::hours{24 * k_days}});
     EXPECT_EQ(mismatches, 0U);
     EXPECT_TRUE(increasing);

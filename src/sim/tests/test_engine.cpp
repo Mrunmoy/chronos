@@ -58,10 +58,12 @@ TEST(engine, events_scheduled_for_now_from_a_callback_run_after_current)
 {
     engine e;
     std::string order;
-    e.schedule_at(at(1us), [&] {
-        order += 'a';
-        e.schedule_after(0ns, [&] { order += 'c'; });
-    });
+    e.schedule_at(at(1us),
+                  [&]
+                  {
+                      order += 'a';
+                      e.schedule_after(0ns, [&] { order += 'c'; });
+                  });
     e.schedule_at(at(1us), [&] { order += 'b'; });
     e.run_all(100);
     EXPECT_EQ(order, "abc");
@@ -99,13 +101,15 @@ TEST(engine, periodic_event_keeps_id_and_can_cancel_itself)
     engine e;
     std::vector<int64_t> times;
     event_id id = 0;
-    id = e.schedule_periodic(at(100ns), 50ns, [&] {
-        times.push_back(e.now().time_since_epoch().count());
-        if (times.size() == 4)
-        {
-            EXPECT_TRUE(e.cancel(id));
-        }
-    });
+    id = e.schedule_periodic(at(100ns), 50ns,
+                             [&]
+                             {
+                                 times.push_back(e.now().time_since_epoch().count());
+                                 if (times.size() == 4)
+                                 {
+                                     EXPECT_TRUE(e.cancel(id));
+                                 }
+                             });
     e.run_until(at(10us));
     EXPECT_EQ(times, (std::vector<int64_t>{100, 150, 200, 250}));
     EXPECT_FALSE(e.pending(id));
@@ -128,10 +132,12 @@ TEST(engine, stop_returns_from_run)
 {
     engine e;
     int ran = 0;
-    e.schedule_at(at(1ns), [&] {
-        ++ran;
-        e.stop();
-    });
+    e.schedule_at(at(1ns),
+                  [&]
+                  {
+                      ++ran;
+                      e.stop();
+                  });
     e.schedule_at(at(2ns), [&] { ++ran; });
     EXPECT_EQ(e.run_until(at(10ns)), 1U);
     EXPECT_EQ(e.now(), at(1ns));
@@ -147,10 +153,12 @@ TEST(engine, many_events_stay_ordered)
     for (int64_t i = 0; i < 10000; ++i)
     {
         const int64_t t = (i * 7919) % 10007;
-        e.schedule_at(at(nanoseconds{t}), [&, t] {
-            ordered = ordered && t >= last;
-            last = t;
-        });
+        e.schedule_at(at(nanoseconds{t}),
+                      [&, t]
+                      {
+                          ordered = ordered && t >= last;
+                          last = t;
+                      });
     }
     EXPECT_EQ(e.run_all(1'000'000), 10000U);
     EXPECT_TRUE(ordered);

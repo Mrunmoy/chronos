@@ -32,7 +32,8 @@ public:
         , m_clock(clock)
     {
         m_observer.on_rx = [this](const sync::endpoint& src, std::span<const uint8_t> p,
-                                  const sync::transport_timestamp& ts) {
+                                  const sync::transport_timestamp& ts)
+        {
             if (p.size() < 8)
             {
                 return;
@@ -79,14 +80,16 @@ public:
         , m_transport(transport)
         , m_server(server)
     {
-        m_observer.on_tx = [this](uint32_t token, errc status, const sync::transport_timestamp& ts) {
+        m_observer.on_tx = [this](uint32_t token, errc status, const sync::transport_timestamp& ts)
+        {
             if (status == errc::ok && token < m_t1.size())
             {
                 m_t1[token] = ts.value.count();
             }
         };
         m_observer.on_rx = [this](const sync::endpoint&, std::span<const uint8_t> p,
-                                  const sync::transport_timestamp& ts) {
+                                  const sync::transport_timestamp& ts)
+        {
             if (p.size() != k_reply_size)
             {
                 return;

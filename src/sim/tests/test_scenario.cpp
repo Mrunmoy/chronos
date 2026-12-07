@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 
 #include "chronos/sim/scenario.hpp"
+#include "exchange.hpp"
 
 #include <gtest/gtest.h>
 
@@ -11,8 +12,6 @@
 #include <memory>
 #include <sstream>
 #include <string>
-
-#include "exchange.hpp"
 
 namespace chronos::sim
 {
@@ -57,9 +56,11 @@ TEST(scenario, nodes_drift_independently)
     sim_node& walk = s.add_node(noisy);
     s.run_for(std::chrono::hours{1});
     const double t_s = 3600.0;
-    const auto error_s = [&](sim_node& n) {
-        return static_cast<double>(n.free_clock().monotonic_now().time_since_epoch().count() -
-                                   s.reference().clock().monotonic_now().time_since_epoch().count()) /
+    const auto error_s = [&](sim_node& n)
+    {
+        return static_cast<double>(
+                   n.free_clock().monotonic_now().time_since_epoch().count() -
+                   s.reference().clock().monotonic_now().time_since_epoch().count()) /
                1e9;
     };
     EXPECT_NEAR(error_s(fast), 40e-6 * t_s, 2e-8); // one 10 ns tick
@@ -102,7 +103,8 @@ TEST(scenario, reference_loss_and_recovery)
     link_config l;
     l.delay = 200us;
     s.net().connect_symmetric(n.id(), s.reference().id(), l);
-    sim_transport& st = s.reference().add_transport(hw_transport(k_server_ep, s.reference().clock()));
+    sim_transport& st =
+        s.reference().add_transport(hw_transport(k_server_ep, s.reference().clock()));
     sim_transport& ct = n.add_transport(hw_transport(client_ep(1), n.free_clock()));
     test::echo_server server{st, s.reference().clock()};
     test::poll_client client{s.eng(), ct, k_server_ep};
@@ -175,7 +177,8 @@ TEST(scenario, leap_indicator_reaches_clients)
     scenario s{"leap", 9, rc};
     sim_node& n = s.add_node(drifting("client", 0.0));
     s.net().connect_symmetric(n.id(), s.reference().id(), {});
-    sim_transport& st = s.reference().add_transport(hw_transport(k_server_ep, s.reference().clock()));
+    sim_transport& st =
+        s.reference().add_transport(hw_transport(k_server_ep, s.reference().clock()));
     sim_transport& ct = n.add_transport(hw_transport(client_ep(2), n.free_clock()));
     test::echo_server server{st, s.reference().clock()};
     test::poll_client client{s.eng(), ct, k_server_ep};
@@ -186,11 +189,13 @@ TEST(scenario, leap_indicator_reaches_clients)
     for (const auto& r : client.results)
     {
         const bool announced = r.sequence >= 10 && r.sequence < 30;
-        EXPECT_EQ(r.leap, static_cast<uint8_t>(announced ? leap_indicator::insert : leap_indicator::none))
+        EXPECT_EQ(r.leap,
+                  static_cast<uint8_t>(announced ? leap_indicator::insert : leap_indicator::none))
             << r.sequence;
     }
     // After the leap the server's realtime is one second behind true-time-derived UTC.
-    EXPECT_EQ(s.reference().clock().realtime_now(), rc.utc_at_start + s.eng().now().time_since_epoch() - 1s);
+    EXPECT_EQ(s.reference().clock().realtime_now(),
+              rc.utc_at_start + s.eng().now().time_since_epoch() - 1s);
     EXPECT_EQ(s.reference().clock().quality().tai_offset_s, 37);
 }
 
