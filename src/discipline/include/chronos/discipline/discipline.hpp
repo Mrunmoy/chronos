@@ -88,24 +88,24 @@ struct discipline_config
     // ── loop ────────────────────────────────────────────────────
     uint32_t time_constant_s{32};   ///< Servo/slew time constant (1..65535 s).
     uint8_t acquisition_samples{4}; ///< Samples in the first frequency fit (2..16).
-    nanoseconds acquisition_min_span{std::chrono::seconds{16}};
+    nanoseconds acquisition_min_span{seconds{16}};
     frequency_offset max_slew{frequency_offset::from_ppb(500'000)}; ///< adjtime-like limit.
-    nanoseconds service_interval{std::chrono::seconds{1}};
+    nanoseconds service_interval{seconds{1}};
 
     // ── steps ───────────────────────────────────────────────────
     step_mode steps{step_mode::initial_only};
-    nanoseconds step_threshold{std::chrono::milliseconds{128}}; ///< RFC 5905 STEPT.
-    nanoseconds panic_threshold{std::chrono::seconds{1000}};    ///< RFC 5905 PANICT.
-    nanoseconds stepout{std::chrono::seconds{900}};             ///< RFC 5905 WATCH.
+    nanoseconds step_threshold{milliseconds{128}}; ///< RFC 5905 STEPT.
+    nanoseconds panic_threshold{seconds{1000}};    ///< RFC 5905 PANICT.
+    nanoseconds stepout{seconds{900}};             ///< RFC 5905 WATCH.
     bool allow_backward_step{true};
     /// Apply the panic threshold to the very first setting of realtime too (ntpd without -g).
     bool panic_on_first_set{false};
 
     // ── references ──────────────────────────────────────────────
     trust_level min_trust{trust_level::unauthenticated};
-    nanoseconds reference_timeout{std::chrono::seconds{1024}}; ///< Freshness of a reference.
-    nanoseconds max_sample_age{std::chrono::seconds{1024}};    ///< Older observations refused.
-    nanoseconds max_sample_error{std::chrono::seconds{16}};    ///< Larger total_error refused.
+    nanoseconds reference_timeout{seconds{1024}}; ///< Freshness of a reference.
+    nanoseconds max_sample_age{seconds{1024}};    ///< Older observations refused.
+    nanoseconds max_sample_error{seconds{16}};    ///< Larger total_error refused.
     uint32_t outlier_mad_multiplier{8}; ///< Gate = 8 MAD (~5.4 sigma; ~1.3 % false rejects).
     nanoseconds outlier_floor{0};       ///< Added to 2 * sample uncertainty for the outlier gate.
 
@@ -113,9 +113,9 @@ struct discipline_config
     frequency_offset dispersion_rate{frequency_offset::from_ppb(15'000)}; ///< RFC 5905 PHI.
     frequency_offset frequency_uncertainty_floor{frequency_offset::from_ppb(10)};
     frequency_offset aging_per_hour{}; ///< Bound on |d frequency / dt|, per hour.
-    nanoseconds target_max_error{std::chrono::milliseconds{100}};
-    nanoseconds holdover_max_error{std::chrono::seconds{1}};
-    nanoseconds holdover_max_duration{std::chrono::hours{24}};
+    nanoseconds target_max_error{milliseconds{100}};
+    nanoseconds holdover_max_error{seconds{1}};
+    nanoseconds holdover_max_duration{hours{24}};
 };
 
 /// @brief Why an entry cannot currently be selected.

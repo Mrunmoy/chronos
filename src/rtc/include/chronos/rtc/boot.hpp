@@ -42,7 +42,7 @@ struct boot_config
     calendar::posix_instant latest_plausible{std::numeric_limits<int64_t>::max(), 0};
     /// Accept an RTC reading this far before last-known-good (minus its uncertainty) before
     /// declaring the RTC wrong (it lost time or was reset).
-    nanoseconds backward_tolerance{std::chrono::seconds{2}};
+    nanoseconds backward_tolerance{seconds{2}};
     /// Fall back to last-known-good (as a lower bound, unbounded uncertainty) when the RTC is
     /// unusable.
     bool use_last_known_good_fallback{true};

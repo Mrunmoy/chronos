@@ -25,12 +25,12 @@ namespace chronos::rtc
 
 struct writeback_config
 {
-    nanoseconds min_interval{std::chrono::hours{1}};  ///< Never write more often (bus/wear).
-    nanoseconds max_interval{std::chrono::hours{24}}; ///< Refresh at least this often.
+    nanoseconds min_interval{hours{1}};  ///< Never write more often (bus/wear).
+    nanoseconds max_interval{hours{24}}; ///< Refresh at least this often.
     /// Write early when the RTC's predicted error (drift bound x time since the last write)
     /// reaches this.
-    nanoseconds max_rtc_error{std::chrono::milliseconds{500}};
-    nanoseconds max_realtime_error{std::chrono::milliseconds{100}}; ///< Required realtime bound.
+    nanoseconds max_rtc_error{milliseconds{500}};
+    nanoseconds max_realtime_error{milliseconds{100}}; ///< Required realtime bound.
     trust_level min_trust{trust_level::unauthenticated};
     bool allow_holdover{false}; ///< Also write while in holdover within max_realtime_error.
 };

@@ -51,7 +51,7 @@ struct servo_config
     uint32_t time_constant_s{32}; ///< Loop time constant tau (1..65535 s).
     frequency_offset max_frequency{frequency_offset::from_ppb(500'000)}; ///< Clamp.
     uint8_t acquisition_samples{4}; ///< Samples in the first fit (2..16).
-    nanoseconds acquisition_min_span{std::chrono::seconds{16}}; ///< Minimum fit span (>= 1 ms).
+    nanoseconds acquisition_min_span{seconds{16}}; ///< Minimum fit span (>= 1 ms).
 };
 
 enum class servo_mode : uint8_t

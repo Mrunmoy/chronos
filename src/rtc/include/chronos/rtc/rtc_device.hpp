@@ -50,7 +50,7 @@ struct rtc_status
 /// @brief Static characteristics of a device.
 struct rtc_info
 {
-    nanoseconds resolution{std::chrono::seconds{1}}; ///< Read granularity (> 0).
+    nanoseconds resolution{seconds{1}}; ///< Read granularity (> 0).
     bool battery_backed{false};                      ///< Keeps time while main power is off.
     uint32_t drift_bound_ppb{100'000}; ///< |frequency error| bound over its operating range.
     int64_t min_year{1970};            ///< Representable years (e.g. 2000..2099 for 2-digit BCD).

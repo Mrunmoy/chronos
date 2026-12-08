@@ -133,7 +133,8 @@ template <typename Domain>
     return time_point<Domain>{saturating_add(t.time_since_epoch(), d)};
 }
 
-/// @brief Checked conversion from any std::chrono duration to nanoseconds.
+#if !defined(CHRONOS_FREESTANDING)
+/// @brief Checked conversion from any std::chrono duration to nanoseconds (hosted builds).
 template <typename Rep, typename Period>
 [[nodiscard]] constexpr result<nanoseconds>
 to_nanoseconds(std::chrono::duration<Rep, Period> d) noexcept
@@ -153,6 +154,7 @@ to_nanoseconds(std::chrono::duration<Rep, Period> d) noexcept
         return std::chrono::duration_cast<nanoseconds>(d);
     }
 }
+#endif
 
 /// @brief Divide with explicit rounding for signed numerator and positive denominator.
 [[nodiscard]] constexpr int64_t div_round(int64_t n, int64_t d, rounding mode) noexcept

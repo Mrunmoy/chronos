@@ -10,9 +10,14 @@
 
 #pragma once
 
-#include <chrono>
 #include <cstdint>
 #include <ratio>
+
+#if defined(CHRONOS_FREESTANDING)
+#include "chronos/core/detail/fs_chrono.hpp"
+#else
+#include <chrono>
+#endif
 
 namespace chronos
 {
@@ -20,10 +25,19 @@ namespace chronos
 // ── durations ───────────────────────────────────────────────────
 
 /// @brief Canonical signed duration: int64 nanoseconds (about +/-292 years).
+#if defined(CHRONOS_FREESTANDING)
+using nanoseconds = detail::duration<int64_t, std::nano>;
+using microseconds = detail::duration<int64_t, std::micro>;
+using milliseconds = detail::duration<int64_t, std::milli>;
+using seconds = detail::duration<int64_t>;
+using hours = detail::duration<int64_t, std::ratio<3600>>;
+#else
 using nanoseconds = std::chrono::duration<int64_t, std::nano>;
 using microseconds = std::chrono::duration<int64_t, std::micro>;
 using milliseconds = std::chrono::duration<int64_t, std::milli>;
 using seconds = std::chrono::duration<int64_t>;
+using hours = std::chrono::hours;
+#endif
 
 /// @brief Fixed-point frequency offset in parts per billion scaled by 2^16 (ppb << 16).
 ///
@@ -70,7 +84,11 @@ struct domain
     using rep = int64_t;
     using period = std::nano;
     using duration = nanoseconds;
+#if defined(CHRONOS_FREESTANDING)
+    using time_point = detail::time_point<Tag, nanoseconds>;
+#else
     using time_point = std::chrono::time_point<Tag, nanoseconds>;
+#endif
     static constexpr bool is_steady = Steady;
 };
 
@@ -97,7 +115,11 @@ struct tai_domain : domain<tai_domain, false>
 
 /// @brief Point in time in clock domain @p Domain, nanosecond resolution.
 template <typename Domain>
+#if defined(CHRONOS_FREESTANDING)
+using time_point = detail::time_point<Domain, nanoseconds>;
+#else
 using time_point = std::chrono::time_point<Domain, nanoseconds>;
+#endif
 
 using raw_monotonic_time = time_point<raw_monotonic_domain>;
 using monotonic_time = time_point<monotonic_domain>;

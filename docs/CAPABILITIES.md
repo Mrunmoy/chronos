@@ -135,7 +135,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | ThreadX: interrupt-control and mutex locks, tick clocksource, update loop | implemented+verified | ThreadX Linux simulation port only. |
 | Zephyr: cycle clocksource (`k_cycle_get_64`), irq_lock/k_mutex, k_timer oneshot clockevent, timekeeper | implemented+verified | EXTRA_ZEPHYR_MODULES + `native_sim/native/64` smoke (`tools/ci/run_zephyr_native_sim.sh`, CHRONOS-ZEPHYR PASS). NCS/Zephyr 4.2.99 host toolchain. |
 | MINIX-style microkernel, RP2040, ESP32, multicore cross-core writers | unsupported | Not implemented. Cortex-A split sketched in `docs/design/cortex-a-microkernel-split.md` (docs only). |
-| Freestanding (`-ffreestanding`) builds | unsupported | Core uses `<chrono>` from a hosted C++ library (newlib/picolibc libstdc++ on bare metal). |
+| Freestanding (`-ffreestanding`) builds | implemented+verified | Preset `freestanding-core` / `tools/ci/check_freestanding.sh`: `CHRONOS_FREESTANDING` selects a Chronos duration/time_point shim (no `<chrono>`). Hosted targets keep `std::chrono`. Bare-metal with hosted libstdc++/picolibc remains the default product path. |
 
 ## Build, tooling and evidence
 

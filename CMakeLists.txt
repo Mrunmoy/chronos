@@ -19,6 +19,18 @@ option(CHRONOS_ENABLE_SANITIZERS "ASan + UBSan" OFF)
 option(CHRONOS_ENABLE_TSAN "ThreadSanitizer" OFF)
 option(CHRONOS_ENABLE_COVERAGE "gcov instrumentation" OFF)
 option(CHRONOS_WERROR "Treat warnings as errors" ON)
+option(CHRONOS_FREESTANDING
+    "Build core libraries with -ffreestanding and chronos duration/time_point shim (no <chrono>)"
+    OFF)
+if(CHRONOS_FREESTANDING)
+    add_compile_definitions(CHRONOS_FREESTANDING=1)
+    add_compile_options(-ffreestanding)
+    # Freestanding core qualification: no host tests/examples/fuzz by default.
+    set(CHRONOS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(CHRONOS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(CHRONOS_BUILD_FUZZ OFF CACHE BOOL "" FORCE)
+    set(CHRONOS_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+endif()
 
 # Cross builds run tests only when an emulator is configured (e.g. qemu-aarch64).
 if(CMAKE_CROSSCOMPILING AND NOT CMAKE_CROSSCOMPILING_EMULATOR)

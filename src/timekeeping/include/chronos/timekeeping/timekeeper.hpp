@@ -46,7 +46,7 @@ struct timekeeper_config
 {
     /// update() is guaranteed by the integrator to run at least this often. Must be shorter
     /// than the clocksource's max_observation_interval().
-    nanoseconds max_update_interval{std::chrono::seconds{1}};
+    nanoseconds max_update_interval{seconds{1}};
     /// Bound on |frequency adjustment| accepted by set_frequency().
     uint32_t max_frequency_adjust_ppm{500};
     /// Initial realtime offset (e.g. from an RTC); quality starts unsynchronised if set.
