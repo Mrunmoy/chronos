@@ -1,7 +1,7 @@
 # Chronos validation report (local RC)
 
 Recorded: 2026-12-09 08:45 Australia/Sydney (AEDT).
-Tip: `0dc74f3c6f37a5d84ea3b58d814fde9504e73b2d` (`local/integration`).
+Tip: `79931a2f0270bad32b433daf43fb932325abf6f4` (`local/integration`).
 Publication: **not approved**. No push / tag / GitHub Release.
 
 ## Feature freeze basis
@@ -53,7 +53,7 @@ separate PASS evidence.
 | Uncertainty contract | published max_error bounds true error; growth observed |
 | OUT | `/home/mrumoy/chronos-recovery/holdover-qual-43992ec8c06a/` |
 
-## Final matrix at `0dc74f3c6f37`
+## Final matrix at `79931a2f0270`
 
 | Check | Result |
 |---|---|
@@ -74,9 +74,9 @@ Matrix logs: `/home/mrumoy/chronos-recovery/final-matrix-ea5046bf1429/`
 ## v0.1.0 local prep (not published)
 
 - `./tools/release.sh package v0.1.0` → `dist/v0.1.0/` and
-  `/home/mrumoy/chronos-recovery/release-v0.1.0-local-0dc74f3c6f37/`
+  `/home/mrumoy/chronos-recovery/release-v0.1.0-local-79931a2f0270/`
 - Final source archive:
-  `/home/mrumoy/chronos-recovery/chronos-0dc74f3c6f37.tar.gz`
+  `/home/mrumoy/chronos-recovery/chronos-79931a2f0270.tar.gz`
   sha256 recorded in companion `.tar.gz.sha256` / `SHA256SUMS.txt` after archive
 
 ## Remaining external blockers
