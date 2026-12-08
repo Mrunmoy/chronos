@@ -25,10 +25,18 @@ done
 
 echo "== yamllint (if available) =="
 if command -v yamllint >/dev/null 2>&1; then
-    if yamllint -d '{extends: relaxed, rules: {line-length: disable, truthy: disable}}' \
-        "${workflows[@]}"; then
+    set +e
+    yamllint_out=$(yamllint -d '{extends: relaxed, rules: {line-length: disable, truthy: disable}}' \
+        "${workflows[@]}" 2>&1)
+    yamllint_rc=$?
+    set -e
+    if [[ $yamllint_rc -eq 0 ]]; then
         echo "yamllint: PASS"
+    elif echo "$yamllint_out" | grep -q 'ModuleNotFoundError\|No module named'; then
+        echo "yamllint shim broken on PATH; skipped (optional)"
+        echo "$yamllint_out" | tail -n 3
     else
+        echo "$yamllint_out" >&2
         echo "yamllint: FAIL" >&2
         fail=1
     fi
