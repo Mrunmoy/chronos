@@ -16,27 +16,22 @@ library code; modules are independently selectable.
 | `compat` | Native C clock/timer API and newlib/picolibc hooks |
 | `sim`, `adapters` | Deterministic simulator; Linux, Cortex-M, FreeRTOS, ThreadX, AArch64 |
 
-Status, evidence and limits: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md). Architecture and frozen
-contracts: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
 ## Quick start
 
-Nix (optional):
+See [`docs/QUICK_START.md`](docs/QUICK_START.md) for obtain / configure / build / integrate,
+a minimal public-API example, clock domains, clocksource, timers and optional network sync.
 
 ```bash
 nix develop -c bash -c 'cmake --preset host-debug && cmake --build --preset host-debug -j$(nproc) && ctest --test-dir build/host-debug --output-on-failure'
 ```
 
-Without Nix, on Ubuntu 24.04:
+Without Nix (Ubuntu 24.04):
 
 ```bash
 sudo tools/setup/ubuntu.sh
 cmake --preset host-debug && cmake --build --preset host-debug -j$(nproc)
 ctest --test-dir build/host-debug --output-on-failure
 ```
-
-Other presets (`clang-debug`, `asan`, `tsan`, `aarch64-linux`, `arm-qemu-mps2`, …) are in
-`CMakePresets.json`.
 
 Install and consume:
 
@@ -45,6 +40,12 @@ cmake --install build/host-debug --prefix /opt/chronos
 # find_package(chronos REQUIRED COMPONENTS timekeeping timers)
 # target_link_libraries(app PRIVATE chronos::timekeeping chronos::timers)
 ```
+
+Examples: [`examples/README.md`](examples/README.md). Coverage:
+[`docs/example-coverage-matrix.md`](docs/example-coverage-matrix.md).
+
+Status and limits: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md),
+[`docs/LIMITATIONS.md`](docs/LIMITATIONS.md). Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Licence
 
