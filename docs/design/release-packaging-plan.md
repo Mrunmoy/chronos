@@ -22,6 +22,15 @@ ARM `size_report.py` tables. Not WCET claims.
 
 ## Local preparation checklist (no remote)
 
+One-shot (preferred):
+
+```sh
+tools/ci/prepare_release.sh --out ~/chronos-recovery/release-prep-<tip>
+# Artifacts: archive + sha256, docs snapshot, optional install prefix; never publishes
+```
+
+Or step-by-step:
+
 ```sh
 cd /path/to/chronos-integration   # local/integration tip
 tools/ci/verify_workflows.sh      # workflow drafts consistent with presets
