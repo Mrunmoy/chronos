@@ -20,7 +20,8 @@
 ///   trust_level::unauthenticated so the discipline policy can refuse to step on it;
 /// * use @ref era_pivot set from the same bound so that wire timestamps can never decode to an
 ///   instant before it.
-/// The NTS-KE handshake itself (TLS 1.3, ALPN "ntske/1") is outside Chronos.
+/// The TLS 1.3 handshake (ALPN "ntske/1") stays outside Chronos; NTS-KE *records* and key
+/// installation over an injected secure stream / exporter live in @ref nts_ke.hpp.
 
 #pragma once
 

@@ -87,7 +87,7 @@ IEEE 802.1AS or NMEA 0183, which were not acquired. No conformance to those stan
 | NTP client: clock filter, selection/cluster/combine over several servers | implemented+verified | Independent reference vectors; RFC 5905 §11.3 clock discipline is not used (the discipline module steers the clock). |
 | NTP server: mode 4 replies, rate limiting with KoD RATE, MAC/crypto-NAK | implemented+verified | Interop: chronyd and NTPsec ntpd as clients. |
 | Symmetric-key MAC through an injected provider | implemented | Chronos contains no cipher. |
-| NTS client extension fields (RFC 8915 §5) | experimental+unit+fuzz+sim-peer | Unit tests, `chronos_fuzz_nts`, and in-process simulated-peer interop (`nts_sim_peer.*`) with shared toy AEAD. NTS-KE (TLS) and server side remain integrator-owned / not in-tree. |
+| NTS client extension fields (RFC 8915 §5) + NTS-KE records | experimental+unit+fuzz+sim-peer | Unit/fuzz/sim-peer for §5; NTS-KE application records over injected `secure_stream`/`nts_exporter` (`nts_ke.*`). TLS handshake still integrator-owned; no in-tree TLS. Toy AEAD remains test-only. NTS server side not in-tree. |
 | Interleaved mode (RFC 9769), broadcast, symmetric modes, NTP-over-PTP (RFC 10030) | unsupported | |
 
 ## PTP (`chronos::ptp`)

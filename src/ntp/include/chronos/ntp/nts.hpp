@@ -7,8 +7,9 @@
 /// Implemented: Unique Identifier, NTS Cookie and Cookie Placeholder fields in requests; the
 /// NTS Authenticator and Encrypted Extension Fields field (sealing requests, opening responses,
 /// RFC 8915 §5.6 nonce padding); cookie refill from the encrypted part of responses; the NTSN
-/// kiss code with the Unique Identifier check. Not implemented: NTS-KE (TLS), key export, the
-/// server side and cookie construction (RFC 8915 §6). See crypto.hpp for the initial
+/// kiss code with the Unique Identifier check. NTS-KE application records run over an injected
+/// secure stream (@ref nts_ke.hpp); TLS itself stays integrator-owned. Not implemented: the
+/// NTS server side and cookie construction (RFC 8915 §6). See crypto.hpp for the initial
 /// trusted-time problem.
 
 #pragma once
