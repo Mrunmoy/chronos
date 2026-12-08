@@ -1,38 +1,57 @@
 # Chronos validation report (local RC)
 
 Recorded: 2026-12-09 08:45 Australia/Sydney (AEDT).
-Tip:  ().
+Tip: `d17c6fea7b42133954a74104785a6f6e9f051c8a` (`local/integration`).
 Publication: **not approved**. No push / tag / GitHub Release.
 
 ## Feature freeze basis
 
-Owner-accepted freeze tip  plus final qualification/DX commits below.
+Owner-accepted freeze tip `f237c7fb79dd754cf50c7deb89284ff501469412` plus final
+qualification/DX commits listed below.
 
-## Continuous endurance evidence vs post- commits
+## Continuous endurance evidence vs post-0a7bd57 commits
 
-Campaign pin:  — PASS 28800 s
-().
+Campaign pin: `0a7bd573a6437d49d6d371571792be8972602e8c` — PASS 28800 s
+(`/home/mrumoy/chronos-recovery/endurance-continuous-0a7bd573a643-20261208T094047Z`).
 
-Commits after the pin (does **not** invalidate the campaign; none change the endurance
+Commits after the pin (do **not** invalidate the campaign; none change the endurance
 binary's timekeeping/discipline semantics used in that run):
 
+```
+d17c6fe Document final RC validation matrix and endurance provenance
+47ebe2c Skip host-only endurance harnesses on cross builds
+ea5046b Remove accidental pycache from release tooling commit
+3e1efa1 Add Chronos release gate and CI example/freestanding jobs
+23e5d68 Add comprehensive host examples, coverage matrix and Quick Start
+43992ec Add accelerated holdover qualification with uncertainty contract
+f237c7f Finalize validation-report for tip archive
+dc16c21 Align validation-report archive metadata
+5c3f783 Refresh validation-report tip and archive sha256
+951d736 Add local validation report for post-review tip
+672a72b Treat broken yamllint PATH shim as optional in verify_workflows
+5431227 Test catch_up max_catch_up=0 skip-equivalent behaviour
+6427177 Document platform runtime and local release prep
+c2e80d7 Add NTS-KE client over injected secure transport
+8b2947d Qualify freestanding core with chrono shim
+```
 
-
-Conclusion: post- work is freestanding/NTS-KE/docs/release/holdover-qual/examples/CI.
-Holdover qual and examples are additive. Continuous endurance evidence remains valid.
-Prior repeated-stress soak (, 2914/2914) remains separate PASS evidence.
+Conclusion: post-`0a7bd57` work is freestanding / NTS-KE / docs / release / holdover-qual /
+examples / CI. Holdover qual and examples are additive. Continuous endurance evidence
+remains valid. Prior repeated-stress soak
+(`/home/mrumoy/chronos-recovery/soak-e363eae94218-20261208T001508Z`, 2914/2914) remains
+separate PASS evidence.
 
 ## Holdover qualification (accelerated)
 
 | Check | Result |
 |---|---|
-| GTest  | PASS |
-| Standalone  | PASS |
-| Required transitions | sync → holdover → unsynchronised → sync |
+| GTest `holdover_qualification.*` | PASS |
+| Standalone `holdover_qualification` | PASS |
+| Required transitions | sync then holdover then unsynchronised then sync |
 | Uncertainty contract | published max_error bounds true error; growth observed |
-| OUT |  |
+| OUT | `/home/mrumoy/chronos-recovery/holdover-qual-43992ec8c06a/` |
 
-## Final matrix @ 
+## Final matrix at `d17c6fea7b42`
 
 | Check | Result |
 |---|---|
@@ -41,34 +60,24 @@ Prior repeated-stress soak (, 2914/2914) remains separate PASS evidence.
 | clang-debug unit | **819/819 PASS** |
 | host-release unit+package | **PASS** |
 | freestanding-core | **PASS** |
-| aarch64-linux (qemu-user) | **764/764 PASS** (after host-only harness skip) |
+| aarch64-linux (qemu-user) | **764/764 PASS** (host-only harnesses skipped on cross) |
 | arm-qemu-mps2 | **3/3 PASS** (cortex_m + portable_clock + std_chrono) |
 | verify_workflows | **PASS** |
-| release.sh check / next-version | **PASS** /  |
-| examples () | **22/22 PASS** |
+| release.sh check / next-version | **PASS** / `v0.1.0` |
+| examples (`-L example`) | **22/22 PASS** |
 
-Matrix logs:  (tip moved to  for cross fix).
+Matrix logs: `/home/mrumoy/chronos-recovery/final-matrix-ea5046bf1429/`
+(re-validated after cross harness fix on tip `47ebe2c` / `d17c6fe`).
 
 ## v0.1.0 local prep (not published)
 
--  via created_utc=20261208T214226Z
-treeish=HEAD
-commit=47ebe2c864986f37303f846806c23e4534c20817
-short=47ebe2c86498
-branch=local/integration
-archive=/home/mrumoy/sandbox/cpp/chronos-integration/dist/v0.1.0/chronos-47ebe2c86498.tar.gz
-sha256_file=/home/mrumoy/sandbox/cpp/chronos-integration/dist/v0.1.0/chronos-47ebe2c86498.tar.gz.sha256
-sha256=d156846d889f9af431ba7238e4dee4f7900569541738a27bd555f02f184ae594
-bytes=4242279
-note=local recovery archive only; not a published release
-make_source_archive: wrote /home/mrumoy/sandbox/cpp/chronos-integration/dist/v0.1.0/chronos-47ebe2c86498.tar.gz
-[release] Wrote /home/mrumoy/sandbox/cpp/chronos-integration/dist/v0.1.0/RELEASE_NOTES.md (no tag, no GitHub Release).
-tag=v0.1.0
-commit=47ebe2c864986f37303f846806c23e4534c20817
-publish=forbidden_unless_CHRONOS_RELEASE_PUBLISH
-[release] local package at /home/mrumoy/sandbox/cpp/chronos-integration/dist/v0.1.0 (not published)
-- Recovery archive of final tip: see 
+- `./tools/release.sh package v0.1.0` → `dist/v0.1.0/` and
+  `/home/mrumoy/chronos-recovery/release-v0.1.0-local-d17c6fea7b42/`
+- Final source archive:
+  `/home/mrumoy/chronos-recovery/chronos-d17c6fea7b42.tar.gz`
+  sha256 `105162d99d1da9d8aff6b03c71025d03045683d31586e3c93772db04f763c923`
 
 ## Remaining external blockers
 
-Owner push/publish; TLS for production NTS-KE; silicon; reserved boards; optional third-party audit.
+Owner push/publish; TLS for production NTS-KE; silicon; reserved boards; optional
+third-party audit.
