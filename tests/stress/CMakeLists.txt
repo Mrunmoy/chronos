@@ -52,3 +52,17 @@ if(TARGET chronos::discipline AND TARGET chronos::timers AND TARGET chronos::tes
     set_tests_properties(continuous_endurance_smoke PROPERTIES
         LABELS "endurance;smoke" TIMEOUT 60)
 endif()
+
+# Accelerated holdover qualification (simulated time). Not an 8 h wall campaign.
+if(TARGET chronos::discipline AND TARGET chronos::test_support)
+    add_executable(holdover_qualification holdover_qualification.cpp)
+    target_link_libraries(holdover_qualification PRIVATE
+        chronos::discipline chronos::timekeeping chronos::test_support)
+    target_compile_features(holdover_qualification PRIVATE cxx_std_20)
+    chronos_apply_warnings(holdover_qualification)
+    chronos_apply_sanitizers(holdover_qualification)
+    add_test(NAME holdover_qualification COMMAND holdover_qualification)
+    set_tests_properties(holdover_qualification PROPERTIES
+        LABELS "unit;qual;holdover;discipline" TIMEOUT 120
+        PASS_REGULAR_EXPRESSION "holdover_qual: PASS")
+endif()
