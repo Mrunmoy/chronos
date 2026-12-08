@@ -1,7 +1,7 @@
 # Chronos validation report (local RC)
 
 Recorded: 2026-12-09 08:45 Australia/Sydney (AEDT).
-Tip: `d17c6fea7b42133954a74104785a6f6e9f051c8a` (`local/integration`).
+Tip: `0dc74f3c6f37a5d84ea3b58d814fde9504e73b2d` (`local/integration`).
 Publication: **not approved**. No push / tag / GitHub Release.
 
 ## Feature freeze basis
@@ -18,6 +18,8 @@ Commits after the pin (do **not** invalidate the campaign; none change the endur
 binary's timekeeping/discipline semantics used in that run):
 
 ```
+fddfbf7 Ignore local dist/ release prep directory
+b15c146 Fix validation-report tip SHAs and provenance wording
 d17c6fe Document final RC validation matrix and endurance provenance
 47ebe2c Skip host-only endurance harnesses on cross builds
 ea5046b Remove accidental pycache from release tooling commit
@@ -51,7 +53,7 @@ separate PASS evidence.
 | Uncertainty contract | published max_error bounds true error; growth observed |
 | OUT | `/home/mrumoy/chronos-recovery/holdover-qual-43992ec8c06a/` |
 
-## Final matrix at `d17c6fea7b42`
+## Final matrix at `0dc74f3c6f37`
 
 | Check | Result |
 |---|---|
@@ -72,10 +74,10 @@ Matrix logs: `/home/mrumoy/chronos-recovery/final-matrix-ea5046bf1429/`
 ## v0.1.0 local prep (not published)
 
 - `./tools/release.sh package v0.1.0` → `dist/v0.1.0/` and
-  `/home/mrumoy/chronos-recovery/release-v0.1.0-local-d17c6fea7b42/`
+  `/home/mrumoy/chronos-recovery/release-v0.1.0-local-0dc74f3c6f37/`
 - Final source archive:
-  `/home/mrumoy/chronos-recovery/chronos-d17c6fea7b42.tar.gz`
-  sha256 `105162d99d1da9d8aff6b03c71025d03045683d31586e3c93772db04f763c923`
+  `/home/mrumoy/chronos-recovery/chronos-0dc74f3c6f37.tar.gz`
+  sha256 recorded in companion `.tar.gz.sha256` / `SHA256SUMS.txt` after archive
 
 ## Remaining external blockers
 
