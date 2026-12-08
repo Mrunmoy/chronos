@@ -321,6 +321,18 @@ TYPED_TEST(timer_queue_test, catch_up_is_bounded)
     EXPECT_EQ(this->q.next_deadline().value(), at(1010));
 }
 
+// P2: max_catch_up == 0 must not replay; one event with missed=k (skip-equivalent).
+TYPED_TEST(timer_queue_test, catch_up_zero_bound_behaves_like_skip)
+{
+    const timer_handle h = this->make({nullptr, nullptr, periodic_policy::catch_up, 0});
+    ASSERT_EQ(this->q.arm_at(h, at(10), nanoseconds{10}), errc::ok);
+    const auto ev = this->drain(1005);
+    ASSERT_EQ(ev.size(), 1U);
+    EXPECT_EQ(ev[0].missed, 99U);
+    EXPECT_EQ(ev[0].deadline, at(1000));
+    EXPECT_EQ(this->q.next_deadline().value(), at(1010));
+}
+
 TYPED_TEST(timer_queue_test, periodic_overflow_ends_timer)
 {
     const timer_handle h = this->make();
