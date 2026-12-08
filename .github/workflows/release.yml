@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
+#
+# Release gate for Chronos. Does not publish unless the gate passes AND the publish
+# job is explicitly enabled with owner-approved CHRONOS_RELEASE_PUBLISH.
+#
+# Automatic path: workflow_run of CI on main, commit must be a merge into main.
+# Manual path: workflow_dispatch, requires a successful CI push of that same SHA on main.
+#
+# Jobs use GitHub-hosted ubuntu-24.04 and do not register or use Charon self-hosted runners.
+
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag (e.g. v0.1.0). Leave empty for next-version."
+        required: false
+        default: ""
+      prerelease:
+        description: "Mark release as prerelease"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  check-trigger:
+    name: Verify Release Trigger
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      release_sha: ${{ steps.check.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require CI for this commit and main-branch policy
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          CHRONOS_RELEASE_EVENT: ${{ github.event_name }}
+          CHRONOS_RELEASE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+          CHRONOS_CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CHRONOS_CI_EVENT: ${{ github.event.workflow_run.event }}
+          CHRONOS_CI_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CHRONOS_CI_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: ./tools/release.sh gate
+
+  package-local:
+    name: Build local release artifacts (no publish)
+    needs: check-trigger
+    if: needs.check-trigger.outputs.should_release == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check-trigger.outputs.release_sha }}
+          fetch-depth: 0
+      - name: Install toolchains
+        run: sudo tools/setup/ubuntu.sh --no-interop
+      - name: Prepare package (source archive + notes)
+        run: ./tools/release.sh package ${{ github.event.inputs.version }}
+      - name: Upload artifacts (not a GitHub Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronos-release-artifacts
+          path: dist/
+      - name: Refuse GitHub Release without owner publish flag
+        run: |
+          if [[ "${CHRONOS_RELEASE_PUBLISH:-}" == "1" ]]; then
+            echo "CHRONOS_RELEASE_PUBLISH=1 set; owner must run a separate publish step."
+          else
+            echo "Publication blocked (CHRONOS_RELEASE_PUBLISH unset). Artifacts only."
+          fi

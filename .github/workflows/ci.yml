@@ -103,3 +103,34 @@ jobs:
           name: fuzz-artifacts
           path: build/fuzz/artifacts/
           if-no-files-found: ignore
+
+  examples:
+    name: host examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: |
+          sudo tools/setup/ubuntu.sh --no-interop
+          sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-examples-${{ github.sha }}
+          restore-keys: ccache-examples-
+      - name: Configure, build, run example tests
+        run: |
+          tools/ci/run_preset.sh host-debug
+          ctest --test-dir build/host-debug -L example --output-on-failure
+
+  freestanding-core:
+    name: freestanding-core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: sudo tools/setup/ubuntu.sh --no-interop
+      - name: Qualify freestanding core
+        run: tools/ci/check_freestanding.sh

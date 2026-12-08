@@ -11,7 +11,8 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 
 fail=0
-workflows=(.github/workflows/ci.yml .github/workflows/extended.yml .github/workflows/nix.yml)
+workflows=(.github/workflows/ci.yml .github/workflows/extended.yml .github/workflows/nix.yml
+           .github/workflows/release.yml)
 
 echo "== workflow files =="
 for w in "${workflows[@]}"; do

@@ -57,7 +57,7 @@ CI gate reproduction (subset or full matrix) uses `tools/ci/run_preset.sh` per
 | `.github/workflows/ci.yml` | push/PR gate via `run_preset.sh` | No (test only) |
 | `.github/workflows/extended.yml` | weekly/manual stress, bench, interop | No |
 | `.github/workflows/nix.yml` | manual Nix smoke | No |
-| *(none)* | GitHub Release job | **Not present by design** |
+| `.github/workflows/release.yml` | Gate + artifact prep; publish blocked without `CHRONOS_RELEASE_PUBLISH` | Artifacts only until owner approves |
 
 `tools/ci/verify_workflows.sh` checks the above drafts locally (yamllint /
 optional actionlint / preset name sync). It never authenticates to GitHub.
