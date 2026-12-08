@@ -1,7 +1,7 @@
 # Chronos validation report (local)
 
 Recorded: 2026-12-08 20:53  Australia/Sydney (AEDT).
-Tip: `951d736c8e967a7ac35d4a78d85553b4661277e0` (`local/integration`).
+Tip: `5c3f7839c37aa1aba38e0cb2a7d67eef2dd88478` (`local/integration`).
 Publication: **not approved**. No push.
 
 ## Independent-review remediation
@@ -17,7 +17,7 @@ Publication: **not approved**. No push.
 | P2 catch_up zero bound | `543122780fdc3a1904acdd97d6bdd2e6eedbb20a` | typed timer tests |
 | verify_workflows yamllint shim | `672a72b9ece0f00fca9abec653f026247c1bdd8e` | optional skip when module missing |
 
-## Final matrix at tip `951d736c8e96`
+## Final matrix at tip `5c3f7839c37a`
 
 | Check | Result |
 |---|---|
@@ -33,7 +33,7 @@ Publication: **not approved**. No push.
 ## Archive
 
 - `/home/mrumoy/chronos-recovery/chronos-951d736c8e96.tar.gz`
-- sha256 `b709e87178c0b2d8f8ece988c3b65f5f025f533c4bdb29ea37cc2cb181e141fb`
+- sha256 `5fdf6aefa1d1c04ca4eb9dd780418779a7f8166d8ab8416fa300c62de356b4de`
 
 ## Remaining external blockers
 
