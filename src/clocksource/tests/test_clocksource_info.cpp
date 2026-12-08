@@ -41,6 +41,25 @@ TEST(clocksource_info, max_observation_interval_accounts_for_fast_oscillator)
     EXPECT_EQ(i.max_observation_interval(), nanoseconds::max());
 }
 
+TEST(clocksource_info, max_observation_interval_rejects_extreme_freq_tolerance_overflow)
+{
+    clocksource_info i;
+    i.width_bits = 32;
+    i.frequency_hz = UINT64_MAX; // frequency_hz + 1 would wrap
+    i.frequency_tolerance_ppm = 0;
+    EXPECT_EQ(i.max_observation_interval(), nanoseconds::max());
+
+    i.frequency_hz = UINT64_MAX - 1U;
+    i.frequency_tolerance_ppm = 0; // +1 saturates the unsigned add check
+    EXPECT_EQ(i.max_observation_interval(), nanoseconds::max());
+
+    i.frequency_hz = UINT64_MAX / 2U;
+    i.frequency_tolerance_ppm = 2'000'000; // ppm_term can be huge
+    // Either a finite bound or max sentinel; must not wrap to a tiny bogus interval.
+    const nanoseconds bound = i.max_observation_interval();
+    EXPECT_TRUE(bound == nanoseconds::max() || bound > nanoseconds{0});
+}
+
 TEST(clocksource_info, max_observation_interval_applies_ppm_below_one_mhz)
 {
     // 32768 Hz RTC with 100 ppm: (hz/1e6)*ppm used to drop the whole tolerance term.

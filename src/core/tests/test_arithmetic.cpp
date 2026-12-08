@@ -5,7 +5,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <random>
+#include <utility>
 
 namespace chronos::core
 {
@@ -75,6 +77,43 @@ TEST(arithmetic, checked_and_saturating)
     EXPECT_EQ(saturating_add(nanoseconds::min(), nanoseconds{-1}), nanoseconds::min());
     EXPECT_EQ(to_nanoseconds(std::chrono::hours{1}).value(), nanoseconds{3'600'000'000'000});
     EXPECT_EQ(to_nanoseconds(std::chrono::duration<int64_t>{INT64_MAX}).error(), errc::overflow);
+}
+
+// Accelerated boundary model: compare saturating_add_u64 against an independent __int128 oracle.
+TEST(arithmetic, saturating_add_u64_matches_i128_oracle_at_boundaries)
+{
+    __extension__ using i128 = __int128;
+    const auto oracle = [](int64_t base, uint64_t add) -> int64_t {
+        const i128 sum = static_cast<i128>(base) + static_cast<i128>(add);
+        if (sum > INT64_MAX)
+        {
+            return INT64_MAX;
+        }
+        if (sum < INT64_MIN)
+        {
+            return INT64_MIN;
+        }
+        return static_cast<int64_t>(sum);
+    };
+    const std::pair<int64_t, uint64_t> cases[] = {
+        {0, 0},
+        {INT64_MAX, 0},
+        {INT64_MAX, 1},
+        {INT64_MAX - 5, 10},
+        {INT64_MIN, 0},
+        {INT64_MIN, 1},
+        {INT64_MIN, UINT64_MAX},
+        {-1, UINT64_MAX},
+        {-100, static_cast<uint64_t>(INT64_MAX) + 50U},
+        {100, static_cast<uint64_t>(INT64_MAX)},
+    };
+    for (const auto& c : cases)
+    {
+        EXPECT_EQ(saturating_add_u64(c.first, c.second), oracle(c.first, c.second))
+            << "base=" << c.first << " add=" << c.second;
+    }
+    static_assert(saturating_add_u64(INT64_MAX, 1) == INT64_MAX);
+    static_assert(saturating_add_u64(0, 42) == 42);
 }
 
 TEST(arithmetic, saturating_sub_and_time_point_helpers)

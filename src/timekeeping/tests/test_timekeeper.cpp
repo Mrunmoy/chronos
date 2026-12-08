@@ -440,6 +440,31 @@ TEST(timekeeper, ticks_for_never_fires_early_and_is_tight)
     EXPECT_TRUE(far.clamped);
 }
 
+// Accelerated project/accumulate boundary: force published mono near INT64_MAX via a huge
+// realtime-unrelated path — advance a 1 Hz-equivalent scale so one update adds a large ns chunk
+// is impractical; instead verify late reads beyond max_delta still match exact scale math and
+// that composition with huge offsets saturates (see domain_composition_*). Direct accumulate
+// saturation is covered by saturating_add_u64 oracle tests; this checks the public read path
+// never goes backwards when the counter jumps past the fast-path window.
+TEST(timekeeper, late_projection_stays_monotonic_and_exact_across_max_delta)
+{
+    timekeeper_config cfg;
+    cfg.max_update_interval = 10ms;
+    constexpr uint64_t hz = 1'000'000;
+    fixture_parts p(hz, 32, cfg);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    p.counter.advance(5'000); // 5 ms
+    p.tk.update();
+    const auto mid = p.tk.monotonic_now();
+    // Jump well past 2x max_update_interval (fast path ceiling) without an update.
+    p.counter.advance(100'000); // +100 ms
+    const auto late = p.tk.monotonic_now();
+    EXPECT_GT(late, mid);
+    EXPECT_EQ(late.time_since_epoch(), mid.time_since_epoch() + 100ms);
+    p.tk.update();
+    EXPECT_EQ(p.tk.monotonic_now(), late);
+}
+
 // Independent review P0: signed subtraction before expiry check overflowed under UBSan for
 // INT64_MIN deadlines (and other representational extremes) after mono_ns advanced.
 TEST(timekeeper, ticks_for_handles_min_max_and_expired_deadlines_without_overflow)

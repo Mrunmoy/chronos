@@ -126,17 +126,25 @@ errc timekeeper::init() noexcept
 int64_t timekeeper::project(int64_t base, uint64_t frac, uint64_t delta, uint64_t mult,
                             uint32_t shift, uint64_t max_delta) noexcept
 {
+    // Contract: returns saturated int64 ns. Fast path relies on compute_scale() guaranteeing
+    // (delta * mult + frac) fits uint64 when delta <= max_delta; the signed add still uses
+    // saturating_add_u64 so bases near INT64_MAX never overflow.
+    uint64_t add_ns = 0;
     if (delta <= max_delta) [[likely]]
     {
-        return base + static_cast<int64_t>((delta * mult + frac) >> shift);
+        add_ns = (delta * mult + frac) >> shift;
     }
-    const core::u128 wide = core::add(core::mul_64x64(delta, mult), frac);
-    const core::u128 ns = core::shr(wide, shift);
-    if (ns.hi != 0U || ns.lo > static_cast<uint64_t>(INT64_MAX - base))
+    else
     {
-        return INT64_MAX;
+        const core::u128 wide = core::add(core::mul_64x64(delta, mult), frac);
+        const core::u128 ns = core::shr(wide, shift);
+        if (ns.hi != 0U)
+        {
+            return INT64_MAX;
+        }
+        add_ns = ns.lo;
     }
-    return base + static_cast<int64_t>(ns.lo);
+    return core::saturating_add_u64(base, add_ns);
 }
 
 timekeeper::reading timekeeper::reading_from(const state& s, uint64_t now) const noexcept
@@ -360,12 +368,30 @@ void timekeeper::accumulate(state& s, uint64_t now) noexcept
     }
     const uint64_t fmask = frac_mask(s.shift);
 
+    // Contract: mono_ns / raw_ns accumulate with saturation at INT64_MAX. Wide multiply-shift
+    // is exact; only the final narrowing into int64 saturates (never signed overflow UB).
     const core::u128 mono = core::add(core::mul_64x64(delta, s.mult), s.mono_frac);
-    s.mono_ns += static_cast<int64_t>(core::shr(mono, s.shift).lo);
+    const core::u128 mono_ns = core::shr(mono, s.shift);
+    if (mono_ns.hi != 0U)
+    {
+        s.mono_ns = INT64_MAX;
+    }
+    else
+    {
+        s.mono_ns = core::saturating_add_u64(s.mono_ns, mono_ns.lo);
+    }
     s.mono_frac = mono.lo & fmask;
 
     const core::u128 raw = core::add(core::mul_64x64(delta, s.raw_mult), s.raw_frac);
-    s.raw_ns += static_cast<int64_t>(core::shr(raw, s.shift).lo);
+    const core::u128 raw_ns = core::shr(raw, s.shift);
+    if (raw_ns.hi != 0U)
+    {
+        s.raw_ns = INT64_MAX;
+    }
+    else
+    {
+        s.raw_ns = core::saturating_add_u64(s.raw_ns, raw_ns.lo);
+    }
     s.raw_frac = raw.lo & fmask;
 
     s.cycle_last = now;

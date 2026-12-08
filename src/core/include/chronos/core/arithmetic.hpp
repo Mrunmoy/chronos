@@ -78,6 +78,44 @@ inline constexpr uint64_t k_ns_per_s = 1'000'000'000U;
     return nanoseconds{r};
 }
 
+/// @brief base + unsigned addend, saturated to the int64 range.
+///
+/// Contract: @p addend is a non-negative magnitude (e.g. elapsed ns). Used by timekeeping
+/// projection/accumulation so extreme durations never invoke signed overflow UB. Supported
+/// range is the full int64 domain for @p base and [0, 2^64) for @p addend; results outside
+/// int64 clamp to INT64_MAX / INT64_MIN (the latter only if @p base is INT64_MIN and addend
+/// is 0 — positive addends never produce INT64_MIN from a greater base).
+[[nodiscard]] constexpr int64_t saturating_add_u64(int64_t base, uint64_t addend) noexcept
+{
+    if (addend <= static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
+    {
+        int64_t r = 0;
+        if (add_overflows(base, static_cast<int64_t>(addend), r))
+        {
+            return std::numeric_limits<int64_t>::max();
+        }
+        return r;
+    }
+    // addend > INT64_MAX. Mathematical sum exceeds int64 unless base is sufficiently negative.
+    constexpr int64_t k_max = std::numeric_limits<int64_t>::max();
+    constexpr int64_t k_min = std::numeric_limits<int64_t>::min();
+    if (base >= 0)
+    {
+        return k_max;
+    }
+    if (base == k_min)
+    {
+        // k_min + addend is exactly the two's-complement sum; addend==UINT64_MAX -> k_max.
+        return static_cast<int64_t>(static_cast<uint64_t>(k_min) + addend);
+    }
+    const uint64_t room = static_cast<uint64_t>(k_max) + static_cast<uint64_t>(-base);
+    if (addend > room)
+    {
+        return k_max;
+    }
+    return static_cast<int64_t>(addend - static_cast<uint64_t>(-base));
+}
+
 /// @brief a - b for time points of one domain, saturated to the nanoseconds range (for
 ///        untrusted timestamps that may be arbitrarily far apart).
 template <typename Domain>

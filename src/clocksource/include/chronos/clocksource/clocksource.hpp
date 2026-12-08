@@ -75,6 +75,10 @@ struct clocksource_info
     /// Software wrap handling needs at least one observation per (mask) ticks; this is that
     /// interval at the worst-case (fastest) oscillator rate, so callers must observe the counter
     /// strictly more often than this.
+    ///
+    /// Contract: returns nanoseconds::max() when the counter is too wide to wrap in int64 ns,
+    /// when frequency_hz is 0, or when extreme frequency/tolerance inputs would overflow the
+    /// intermediate unsigned fast_hz computation.
     [[nodiscard]] constexpr nanoseconds max_observation_interval() const noexcept
     {
         if (width_bits >= 63U || frequency_hz == 0U)
@@ -97,9 +101,15 @@ struct clocksource_info
                 ppm_term = (frequency_hz * frequency_tolerance_ppm) / 1'000'000U;
             }
         }
+        // Reject unsigned overflow in frequency_hz + ppm_term + 1 before forming fast_hz.
+        if (ppm_term > UINT64_MAX - 1U || frequency_hz > (UINT64_MAX - 1U) - ppm_term)
+        {
+            return nanoseconds::max();
+        }
         const uint64_t fast_hz = frequency_hz + ppm_term + 1U;
         const auto ns = core::ticks_to_ns(mask(), fast_hz, rounding::down);
-        if (!ns || ns.value() > static_cast<uint64_t>(INT64_MAX))
+        // Zero / overflow / out-of-int64: no usable finite observation bound.
+        if (!ns || ns.value() == 0U || ns.value() > static_cast<uint64_t>(INT64_MAX))
         {
             return nanoseconds::max();
         }

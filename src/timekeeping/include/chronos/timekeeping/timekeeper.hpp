@@ -124,6 +124,10 @@ public:
     [[nodiscard]] uint32_t realtime_generation() const noexcept;
 
     /// @brief Counter value at which monotonic reaches @p t (rounded so it never fires early).
+    ///
+    /// Contract: deadlines at or before the published mono_ns return the current cycle without
+    /// signed subtraction (safe for INT64_MIN..INT64_MAX). Future deadlines beyond the
+    /// clocksource horizon set @c clamped. No signed overflow UB on representational extremes.
     [[nodiscard]] tick_deadline ticks_for(monotonic_time t) const noexcept;
 
     // ── writers (serialised) ────────────────────────────────────
