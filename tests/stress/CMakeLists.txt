@@ -36,3 +36,19 @@ if(TARGET chronos::calendar AND TARGET chronos::timers_tickless)
     chronos_add_stress(stress_leap_seconds stress_leap_seconds.cpp
         DEPS chronos::calendar chronos::timers_tickless TIMEOUT 1800)
 endif()
+
+# Wall-clock continuous endurance (one process/state). Not labelled "stress" for default ctest;
+# short smoke via CHRONOS_ENDURANCE_SECONDS. Full campaigns use tools/ci/run_continuous_endurance.sh.
+if(TARGET chronos::discipline AND TARGET chronos::timers AND TARGET chronos::test_support)
+    add_executable(continuous_endurance continuous_endurance.cpp)
+    target_link_libraries(continuous_endurance PRIVATE
+        chronos::discipline chronos::timers chronos::timekeeping chronos::test_support)
+    target_compile_features(continuous_endurance PRIVATE cxx_std_20)
+    chronos_apply_warnings(continuous_endurance)
+    chronos_apply_sanitizers(continuous_endurance)
+    add_test(NAME continuous_endurance_smoke
+             COMMAND ${CMAKE_COMMAND} -E env CHRONOS_ENDURANCE_SECONDS=3
+                     $<TARGET_FILE:continuous_endurance>)
+    set_tests_properties(continuous_endurance_smoke PROPERTIES
+        LABELS "endurance;smoke" TIMEOUT 60)
+endif()

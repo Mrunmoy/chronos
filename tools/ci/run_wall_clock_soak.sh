@@ -2,24 +2,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 #
-# Commit-pinned wall-clock endurance soak over the existing accelerated stress binaries.
-# Distinct from `ctest --preset stress` (simulated time only): this keeps the process
-# alive for real wall-clock hours, re-running stress_* / sim_long_run until the deadline.
+# Commit-pinned wall-clock *repeated-stress* soak: re-runs accelerated stress binaries until a
+# real deadline. Distinct from continuous endurance (tools/ci/run_continuous_endurance.sh).
 #
-# Usage (from anywhere):
-#   tools/ci/run_wall_clock_soak.sh [--hours N] [--stress-scale S] [--build-dir DIR] [--out DIR]
+# Provenance:
+#   * Builds into an isolated directory under --out (never silently reuses build/host-debug).
+#   * Records source commit, dirty state, build config, and sha256 of every binary.
+#   * Duration uses monotonic elapsed time (python time.monotonic).
 #
-# Environment overrides: CHRONOS_SOAK_HOURS (default 2), CHRONOS_STRESS_SCALE (default 1),
-# CHRONOS_JOBS, CHRONOS_SOAK_OUT.
+# Usage:
+#   tools/ci/run_wall_clock_soak.sh [--hours N] [--stress-scale S] [--out DIR]
 #
-# Results live under --out (default ~/chronos-recovery/soak-<shortsha>-<stamp>/):
-#   manifest.txt   commit, config, start/end
-#   status         running | pass | fail
-#   iterations.log one line per binary run
-#   summary.txt    final tallies
-#
-# Check progress without attaching:
-#   cat "$OUT/status"; tail -n 20 "$OUT/iterations.log"
+# Results under --out (default ~/chronos-recovery/soak-repeated-<shortsha>-<stamp>/):
+#   manifest.txt provenance.txt binaries.sha256 status iterations.log summary.txt
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -27,18 +22,20 @@ cd "$root"
 
 hours=${CHRONOS_SOAK_HOURS:-2}
 scale=${CHRONOS_STRESS_SCALE:-1}
-jobs=${CHRONOS_JOBS:-2}
-build_dir=""
+jobs=${CHRONOS_JOBS:-$(nproc 2>/dev/null || echo 2)}
 out=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --hours) hours=$2; shift 2 ;;
         --stress-scale) scale=$2; shift 2 ;;
-        --build-dir) build_dir=$2; shift 2 ;;
         --out) out=$2; shift 2 ;;
+        --build-dir)
+            echo "soak: --build-dir removed; builds are always isolated under --out/build" >&2
+            exit 2
+            ;;
         -h|--help)
-            sed -n '2,30p' "$0"
+            sed -n '2,24p' "$0"
             exit 0
             ;;
         *)
@@ -57,49 +54,55 @@ sha=$(git rev-parse HEAD)
 short=$(git rev-parse --short=12 HEAD)
 dirty=$(git status --porcelain | wc -l | tr -d ' ')
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-out=${out:-${CHRONOS_SOAK_OUT:-$HOME/chronos-recovery/soak-${short}-${stamp}}}
+out=${out:-${CHRONOS_SOAK_OUT:-$HOME/chronos-recovery/soak-repeated-${short}-${stamp}}}
 mkdir -p "$out"
+: >"$out/iterations.log"
 
-if [[ -z "$build_dir" ]]; then
-    if [[ -x build/stress/tests/stress/stress_discipline ]]; then
-        build_dir=build/stress
-    elif [[ -x build/host-debug/tests/stress/stress_discipline ]]; then
-        build_dir=build/host-debug
-    else
-        build_dir=build/stress
-    fi
-fi
-
-ensure_binaries()
-{
-    local need=0
-    local b
-    for b in tests/stress/stress_discipline tests/stress/stress_timers \
-             tests/stress/stress_leap_seconds src/sim/tests/chronos_sim_stress_tests; do
-        if [[ ! -x "$build_dir/$b" ]]; then
-            need=1
-            break
-        fi
-    done
-    if [[ $need -eq 0 ]]; then
-        return 0
-    fi
-    echo "soak: configuring and building stress preset into $build_dir" | tee -a "$out/iterations.log"
-    cmake --preset stress
-    cmake --build --preset stress -j"$jobs"
-    build_dir=build/stress
-}
-
-ensure_binaries
-
-bins=(
-    "$build_dir/tests/stress/stress_discipline"
-    "$build_dir/tests/stress/stress_timers"
-    "$build_dir/tests/stress/stress_leap_seconds"
-    "$build_dir/src/sim/tests/chronos_sim_stress_tests"
+bins_rel=(
+    tests/stress/stress_discipline
+    tests/stress/stress_timers
+    tests/stress/stress_leap_seconds
+    src/sim/tests/chronos_sim_stress_tests
 )
 
+build_dir="$out/build"
+mkdir -p "$build_dir"
+
+echo "soak: isolated configure+build commit=$short dirty=$dirty -> $build_dir" | tee -a "$out/iterations.log"
+cmake -S "$root" -B "$build_dir" -G Ninja \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_CXX_COMPILER=g++ \
+    -DCMAKE_C_COMPILER=gcc \
+    -DCHRONOS_BUILD_TESTS=ON \
+    -DCHRONOS_BUILD_EXAMPLES=OFF \
+    -DCHRONOS_BUILD_BENCHMARKS=OFF
+cmake --build "$build_dir" -j"$jobs" --target \
+    stress_discipline stress_timers stress_leap_seconds chronos_sim_stress_tests
+
+: >"$out/binaries.sha256"
+bins=()
+for rel in "${bins_rel[@]}"; do
+    if [[ ! -x $build_dir/$rel ]]; then
+        echo "soak: missing binary $build_dir/$rel" >&2
+        exit 1
+    fi
+    sha256sum "$build_dir/$rel" >>"$out/binaries.sha256"
+    bins+=("$build_dir/$rel")
+done
+
 {
+    echo "commit=$sha"
+    echo "short=$short"
+    echo "dirty_paths=$dirty"
+    echo "built_utc=$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "build_dir=$build_dir"
+    echo "build_type=RelWithDebInfo"
+    echo "compiler=g++"
+    cat "$out/binaries.sha256"
+} | tee "$out/provenance.txt" >"$build_dir/soak-binary-provenance.txt"
+
+{
+    echo "kind=repeated-stress-soak"
     echo "commit=$sha"
     echo "short=$short"
     echo "dirty_paths=$dirty"
@@ -109,29 +112,27 @@ bins=(
     echo "CHRONOS_STRESS_SCALE=$scale"
     echo "build_dir=$build_dir"
     echo "host=$(uname -n)"
-    echo "cmdline=$0 --hours $hours --stress-scale $scale --build-dir $build_dir --out $out"
+    echo "duration_clock=monotonic"
+    echo "cmdline=$0 --hours $hours --stress-scale $scale --out $out"
 } >"$out/manifest.txt"
 
 echo running >"$out/status"
-: >"$out/iterations.log"
 
-deadline_epoch=$(python3 -c "import time; print(int(time.time() + float('$hours') * 3600))")
+read -r start_mono deadline_mono <<<"$(python3 -c "import time; s=time.monotonic(); print(f'{s} {s+float(\"$hours\")*3600}')")"
+
+export CHRONOS_STRESS_SCALE="$scale"
+echo "soak: commit $short repeated-stress ${hours}h scale=$scale out=$out" | tee -a "$out/iterations.log"
+
 passes=0
 fails=0
 iters=0
 
-export CHRONOS_STRESS_SCALE="$scale"
-
-echo "soak: commit $short wall-clock ${hours}h scale=$scale out=$out" | tee -a "$out/iterations.log"
-
 while true; do
-    now=$(date +%s)
-    if (( now >= deadline_epoch )); then
+    if python3 -c "import time,sys; sys.exit(0 if time.monotonic() >= float('$deadline_mono') else 1)"; then
         break
     fi
     for bin in "${bins[@]}"; do
-        now=$(date +%s)
-        if (( now >= deadline_epoch )); then
+        if python3 -c "import time,sys; sys.exit(0 if time.monotonic() >= float('$deadline_mono') else 1)"; then
             break 2
         fi
         name=$(basename "$bin")
@@ -143,6 +144,7 @@ while true; do
         set -e
         t1=$(date +%s)
         iters=$((iters + 1))
+        remain=$(python3 -c "import time; print(max(0, int(float('$deadline_mono')-time.monotonic())))")
         if [[ $rc -eq 0 ]]; then
             passes=$((passes + 1))
             result=PASS
@@ -159,11 +161,12 @@ while true; do
                 echo "fails=$fails"
                 echo "first_fail_binary=$name"
                 echo "first_fail_rc=$rc"
+                echo "elapsed_monotonic_s=$(python3 -c "import time; print(time.monotonic()-float('$start_mono'))")"
             } >"$out/summary.txt"
             echo "soak: FAIL $name rc=$rc at $start (iter $iters)" | tee -a "$out/iterations.log"
             exit "$rc"
         fi
-        echo "$start ${name} ${result} $((t1 - t0))s iter=$iters remain_s=$((deadline_epoch - t1))" \
+        echo "$start ${name} ${result} $((t1 - t0))s iter=$iters remain_s=$remain" \
             | tee -a "$out/iterations.log"
     done
 done
@@ -173,6 +176,7 @@ done
     echo "iterations=$iters"
     echo "passes=$passes"
     echo "fails=$fails"
+    echo "elapsed_monotonic_s=$(python3 -c "import time; print(time.monotonic()-float('$start_mono'))")"
 } >"$out/summary.txt"
 echo pass >"$out/status"
 echo "soak: PASS iterations=$iters passes=$passes out=$out" | tee -a "$out/iterations.log"
