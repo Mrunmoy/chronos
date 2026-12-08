@@ -39,7 +39,9 @@ endif()
 
 # Wall-clock continuous endurance (one process/state). Not labelled "stress" for default ctest;
 # short smoke via CHRONOS_ENDURANCE_SECONDS. Full campaigns use tools/ci/run_continuous_endurance.sh.
-if(TARGET chronos::discipline AND TARGET chronos::timers AND TARGET chronos::test_support)
+# Host-only: the CMAKE -E env wrapper is not run under CMAKE_CROSSCOMPILING_EMULATOR.
+if(NOT CMAKE_CROSSCOMPILING
+   AND TARGET chronos::discipline AND TARGET chronos::timers AND TARGET chronos::test_support)
     add_executable(continuous_endurance continuous_endurance.cpp)
     target_link_libraries(continuous_endurance PRIVATE
         chronos::discipline chronos::timers chronos::timekeeping chronos::test_support)
@@ -54,7 +56,9 @@ if(TARGET chronos::discipline AND TARGET chronos::timers AND TARGET chronos::tes
 endif()
 
 # Accelerated holdover qualification (simulated time). Not an 8 h wall campaign.
-if(TARGET chronos::discipline AND TARGET chronos::test_support)
+# GTest holdover_qualification.* remains in chronos_discipline_tests (cross-friendly).
+if(NOT CMAKE_CROSSCOMPILING
+   AND TARGET chronos::discipline AND TARGET chronos::test_support)
     add_executable(holdover_qualification holdover_qualification.cpp)
     target_link_libraries(holdover_qualification PRIVATE
         chronos::discipline chronos::timekeeping chronos::test_support)
