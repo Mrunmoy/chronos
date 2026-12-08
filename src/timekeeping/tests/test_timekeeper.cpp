@@ -440,5 +440,37 @@ TEST(timekeeper, ticks_for_never_fires_early_and_is_tight)
     EXPECT_TRUE(far.clamped);
 }
 
+// Independent review P0: signed subtraction before expiry check overflowed under UBSan for
+// INT64_MIN deadlines (and other representational extremes) after mono_ns advanced.
+TEST(timekeeper, ticks_for_handles_min_max_and_expired_deadlines_without_overflow)
+{
+    constexpr uint64_t hz = 1'000'000;
+    fixture_parts p(hz, 32);
+    ASSERT_EQ(p.tk.init(), errc::ok);
+    p.counter.advance(1'000'000); // 1 s
+    p.tk.update();
+    const monotonic_time now = p.tk.monotonic_now();
+    ASSERT_EQ(now.time_since_epoch(), 1s);
+
+    const tick_deadline expired_min = p.tk.ticks_for(monotonic_time{nanoseconds{INT64_MIN}});
+    EXPECT_FALSE(expired_min.clamped);
+    EXPECT_EQ(expired_min.value.value, p.counter.total() & 0xFFFF'FFFFU);
+
+    const tick_deadline expired_past = p.tk.ticks_for(now - 1ns);
+    EXPECT_FALSE(expired_past.clamped);
+    EXPECT_EQ(expired_past.value.value, expired_min.value.value);
+
+    const tick_deadline at_now = p.tk.ticks_for(now);
+    EXPECT_FALSE(at_now.clamped);
+    EXPECT_EQ(at_now.value.value, expired_min.value.value);
+
+    const tick_deadline soon = p.tk.ticks_for(now + 1ms);
+    EXPECT_FALSE(soon.clamped);
+    EXPECT_NE(soon.value.value, expired_min.value.value);
+
+    const tick_deadline far = p.tk.ticks_for(monotonic_time{nanoseconds{INT64_MAX}});
+    EXPECT_TRUE(far.clamped);
+}
+
 } // namespace
 } // namespace chronos::timekeeping

@@ -315,13 +315,18 @@ tick_deadline timekeeper::ticks_for(monotonic_time t) const noexcept
 {
     const state s = m_published.read();
     const uint64_t limit = (s.max_delta < s.mask) ? s.max_delta : s.mask;
-    const int64_t target = t.time_since_epoch().count() - s.mono_ns;
-    if (target <= 0)
+    const int64_t want = t.time_since_epoch().count();
+    const int64_t now_ns = s.mono_ns;
+    // Compare before subtracting: want - now_ns overflows for representational extremes
+    // (e.g. INT64_MIN deadline after a positive mono_ns; UBSan INT64_MIN case).
+    if (want <= now_ns)
     {
         return tick_deadline{ticks{s.cycle_last}, false};
     }
+    // want > now_ns => mathematical difference is in [1, 2^64-1] and equals the unsigned wrap.
+    const uint64_t target = static_cast<uint64_t>(want) - static_cast<uint64_t>(now_ns);
     // Smallest delta with (delta * mult + frac) >> shift >= target.
-    core::u128 need = core::shl(core::u128{0, static_cast<uint64_t>(target)}, s.shift);
+    core::u128 need = core::shl(core::u128{0, target}, s.shift);
     const uint64_t borrow = (need.lo < s.mono_frac) ? 1U : 0U;
     need.lo -= s.mono_frac;
     need.hi -= borrow;
