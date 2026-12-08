@@ -5,3 +5,6 @@ build/
 compile_commands.json
 *.swp
 /.claude/
+
+__pycache__/
+*.pyc
