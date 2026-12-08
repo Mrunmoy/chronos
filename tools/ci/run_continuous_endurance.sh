@@ -16,6 +16,12 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 
+# Always re-exec under the Nix flake shell so isolated builds get a working toolchain.
+if [[ -z ${CHRONOS_IN_NIX_SHELL:-} && -f $root/flake.nix ]] && command -v nix >/dev/null 2>&1; then
+    export CHRONOS_IN_NIX_SHELL=1
+    exec nix develop "$root" -c bash "$0" "$@"
+fi
+
 hours=""
 seconds=${CHRONOS_ENDURANCE_SECONDS:-}
 seed=${CHRONOS_ENDURANCE_SEED:-1}
