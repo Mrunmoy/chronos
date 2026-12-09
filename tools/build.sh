@@ -39,24 +39,17 @@ jobs() {
     echo "${CHRONOS_JOBS:-$(nproc 2>/dev/null || echo 4)}"
 }
 
-have_host_tools() {
-    command -v cmake >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1
-}
-
-run_with_tools() {
-    local probe="$1"
-    local script="$2"
-    if [[ -n ${IN_NIX_SHELL:-} || -n ${CHRONOS_IN_NIX_SHELL:-} ]] || "${probe}"; then
+# Prefer the flake toolchain whenever present. A PATH with host cmake/ninja mixed with
+# a broken system clang++ (missing libstdc++) otherwise breaks sanitizer presets.
+run_host() {
+    local script="$1"
+    if [[ -n ${IN_NIX_SHELL:-} || -n ${CHRONOS_IN_NIX_SHELL:-} ]]; then
         bash -euo pipefail -c "${script}"
     elif command -v nix >/dev/null 2>&1 && [[ -f ${ROOT_DIR}/flake.nix ]]; then
         nix develop "${ROOT_DIR}" --command bash -euo pipefail -c "${script}"
     else
         bash -euo pipefail -c "${script}"
     fi
-}
-
-run_host() {
-    run_with_tools have_host_tools "$1"
 }
 
 run_format() {
