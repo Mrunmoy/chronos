@@ -1,24 +1,26 @@
 # Chronos validation report
 
-Recorded: 2026-12-09 Australia/Sydney (AEDT); refreshed for Charon convenience-script
-and release-publication mechanism work.
+Recorded: 2026-12-10 Australia/Sydney (AEDT).
 
-## Feature freeze basis
+## Tip
 
-Freeze tip `f237c7fb79dd754cf50c7deb89284ff501469412` plus subsequent qualification,
-examples, release tooling, and documentation commits on `main`.
+Feature-frozen `main` after Charon convenience-script, release publication path,
+public-doc cleanup, example-scope accuracy, sanitizer re-qualification, and
+attribution metadata hygiene.
 
-## Continuous endurance evidence vs post-0a7bd57 commits
+See companion archive under `~/chronos-recovery/` for the exact tip SHA and
+`.tar.gz.sha256`.
 
-Campaign pin: `0a7bd573a6437d49d6d371571792be8972602e8c` — PASS 28800 s
-(`endurance-continuous-0a7bd573a643-20261208T094047Z`).
+## Continuous endurance evidence (preserved; not re-run)
 
-Commits after the pin do not invalidate the campaign; none change the endurance
-binary's timekeeping/discipline semantics used in that run. Post-pin work covers
-freestanding / NTS-KE / docs / release / holdover-qual / examples / CI / Charon DX.
+| Campaign | Result |
+|---|---|
+| Continuous 8 h (`endurance-continuous-0a7bd573a643-20261208T094047Z`) | PASS 28800 s |
+| Repeated-stress 8 h soak (`soak-e363eae94218-20261208T001508Z`) | PASS 2914/2914 |
 
-Prior repeated-stress soak (`soak-e363eae94218-20261208T001508Z`, 2914/2914) remains
-separate PASS evidence. Neither campaign is re-run for DX-only tips.
+Post-campaign commits are freestanding / NTS-KE / docs / release / holdover-qual /
+examples / CI / Charon DX. They do not change the endurance binary's timekeeping
+semantics used in those runs.
 
 ## Holdover qualification (accelerated)
 
@@ -26,30 +28,25 @@ separate PASS evidence. Neither campaign is re-run for DX-only tips.
 |---|---|
 | GTest `holdover_qualification.*` | PASS |
 | Standalone `holdover_qualification` | PASS |
-| Required transitions | sync then holdover then unsynchronised then sync |
+| Required transitions | sync → holdover → unsynchronised → sync |
 | Uncertainty contract | published max_error bounds true error; growth observed |
 
-## Matrix (preserved at tip `79931a2f0270` / `1f1995b4f222`)
+## Final tip matrix (`./tools/build.sh`)
 
 | Check | Result |
 |---|---|
-| host-debug unit | **819/819 PASS** (+ examples, package, qual, endurance smoke) |
-| asan / UBSan unit | **820/820 PASS** (re-qualified on final tip; see store report) |
-| tsan unit | Re-qualified on final tip (see store report) |
-| clang-debug unit | **819/819 PASS** |
-| host-release unit+package | **PASS** |
-| freestanding-core | **PASS** |
-| aarch64-linux (qemu-user) | **764/764 PASS** (host-only harnesses skipped on cross) |
-| arm-qemu-mps2 | **3/3 PASS** |
-| `./tools/build.sh` | Present; debug/sanitizers/tsan/examples/release entry points |
-| release workflow | `gh release create` after gate (CI path) |
-| examples (`-L example`) | **22/22 PASS** |
+| `./tools/build.sh debug` | PASS (853/853 incl. unit/examples/package/qual smoke) |
+| `./tools/build.sh sanitizers` (ASan + UBSan) | **820/820 PASS** |
+| `./tools/build.sh tsan` | **819/819 PASS** |
+| `./tools/build.sh examples` | **22/22 PASS** |
+| freestanding-core / aarch64 / arm-qemu-mps2 | Prior matrix PASS (preserved; DX tip) |
+| release workflow | `gh release create` after gate |
 
 ## Release packaging
 
 - `./tools/release.sh package` prepares local `dist/` artifacts.
-- `.github/workflows/release.yml` publishes a GitHub Release with `gh release create`
-  when `tools/release.sh gate` succeeds for the exact main-branch commit.
+- `.github/workflows/release.yml` publishes with `gh release create` when the gate
+  succeeds for the exact main-branch commit.
 
 ## External / integrator dependencies
 
