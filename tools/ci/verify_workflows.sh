@@ -100,16 +100,17 @@ if missing:
 print(f"parsed {len(presets)} ci matrix presets")
 PY
 
-echo "== local reproduction (no remote) =="
+echo "== local reproduction =="
 cat <<'EOF'
-# Reproduce the CI gate locally (owner machine / nix develop):
-#   tools/ci/run_preset.sh host-debug
-#   tools/ci/run_preset.sh arm-qemu-vexpress-a9
+# Reproduce the CI gate locally (nix develop optional):
+#   ./tools/build.sh debug
+#   ./tools/build.sh sanitizers
+#   ./tools/build.sh arm
 #   tools/ci/fuzz_smoke.sh 60
-# Package smoke:   ctest --test-dir build/host-debug -L package --output-on-failure
+# Package smoke:   ./tools/build.sh release
 # Source archive:  tools/ci/make_source_archive.sh ~/chronos-recovery
-# Draft plan:      docs/design/release-packaging-plan.md
-# Do NOT push, create GitHub Releases, or merge to main without owner approval.
+# Release plan:    docs/design/release-packaging-plan.md
+# GitHub Releases: .github/workflows/release.yml (gh release create after gate)
 EOF
 
 if [[ $fail -ne 0 ]]; then

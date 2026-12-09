@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Mrunmoy <mrunmoy@gmail.com>
 #
-# Chronos release tooling (Charon/Iris/Hephaestus-style). Local prep by default.
-# Does NOT tag, push, or create GitHub Releases unless CHRONOS_RELEASE_PUBLISH=1
-# is set in an authorised workflow context (owner approval required).
+# Chronos release tooling (Charon/Iris/Hephaestus-style).
+# Local `package`/`notes`/`check` prepare artifacts only.
+# GitHub Release creation is performed by .github/workflows/release.yml via `gh release create`
+# after tools/release.sh gate succeeds.
 
 set -euo pipefail
 
@@ -24,7 +25,7 @@ Commands:
   check               Validate release safeguards and local dist checksums. Does not publish
   runners             Report runner requirements. Does not register runners
   prepare [VERSION]   Alias for tools/ci/prepare_release.sh (local artifacts)
-  trigger [VERSION]   Refused unless CHRONOS_RELEASE_PUBLISH=1 (owner-gated)
+  trigger [VERSION]   Local refuse helper; CI publication uses release.yml + gh
   -h, --help          Show this help
 EOF
 }
@@ -76,7 +77,7 @@ cmd_package() {
     {
         echo "tag=${tag}"
         echo "commit=$(git rev-parse HEAD)"
-        echo "publish=forbidden_unless_CHRONOS_RELEASE_PUBLISH"
+        echo "publish=via_github_actions_release_workflow"
     } | tee "${out}/manifest.txt"
     ( cd "${out}" && sha256sum chronos-*.tar.gz RELEASE_NOTES.md manifest.txt > SHA256SUMS.txt )
     echo "[release] local package at ${out} (not published)"
@@ -90,7 +91,7 @@ cmd_notes() {
     {
         echo "# Chronos ${tag}"
         echo
-        echo "Proposed initial line starts at v0.1.0. Publication requires owner approval."
+        echo "Proposed initial line starts at v0.1.0."
         echo
         echo "## Contents"
         echo
@@ -208,11 +209,8 @@ runs = Path(os.environ["CHRONOS_CI_RUNS_JSON"]) if False else None
 
 cmd_runners() {
     cat <<'EOF'
-Chronos release jobs use GitHub-hosted ubuntu-24.04 for the gate check so they do not
-register or contend with Charon/Iris/Hephaestus self-hosted runners.
-
-CI (`ci.yml`) also runs on ubuntu-24.04. Owner may later attach self-hosted runners to
-this repository explicitly; this script never registers one.
+Chronos release jobs use GitHub-hosted ubuntu-24.04 for the gate and publish steps.
+This script never registers self-hosted runners.
 EOF
 }
 
@@ -221,12 +219,8 @@ cmd_prepare() {
 }
 
 cmd_trigger() {
-    if [[ "${CHRONOS_RELEASE_PUBLISH:-}" != "1" ]]; then
-        echo "Refusing trigger: set CHRONOS_RELEASE_PUBLISH=1 only with owner approval." >&2
-        echo "Publication remains blocked. Use: ./tools/release.sh prepare" >&2
-        exit 1
-    fi
-    echo "Error: remote workflow_dispatch not enabled in this local tree without owner push." >&2
+    echo "Refusing local trigger: GitHub Releases are created by .github/workflows/release.yml" >&2
+    echo "after tools/release.sh gate succeeds. Use: ./tools/release.sh prepare" >&2
     exit 1
 }
 

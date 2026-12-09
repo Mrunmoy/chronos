@@ -22,20 +22,22 @@ See [`docs/QUICK_START.md`](docs/QUICK_START.md) for obtain / configure / build 
 a minimal public-API example, clock domains, clocksource, timers and optional network sync.
 
 ```bash
-nix develop -c bash -c 'cmake --preset host-debug && cmake --build --preset host-debug -j$(nproc) && ctest --test-dir build/host-debug --output-on-failure'
+./tools/build.sh debug          # host-debug + unit tests
+./tools/build.sh sanitizers     # ASan + UBSan
+./tools/build.sh all            # debug + sanitizers + tsan + release smoke
 ```
 
 Without Nix (Ubuntu 24.04):
 
 ```bash
 sudo tools/setup/ubuntu.sh
-cmake --preset host-debug && cmake --build --preset host-debug -j$(nproc)
-ctest --test-dir build/host-debug --output-on-failure
+./tools/build.sh debug
 ```
 
 Install and consume:
 
 ```bash
+./tools/build.sh debug
 cmake --install build/host-debug --prefix /opt/chronos
 # find_package(chronos REQUIRED COMPONENTS timekeeping timers)
 # target_link_libraries(app PRIVATE chronos::timekeeping chronos::timers)

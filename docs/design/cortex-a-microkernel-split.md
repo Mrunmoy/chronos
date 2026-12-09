@@ -1,8 +1,6 @@
 # Cortex-A microkernel timekeeping split (sketch)
 
-Status: design only. No Elysium / other-repo edits. Does not claim silicon evidence.
-
-Recorded against tip on `local/integration`. Requirements: CHR-PLT-001/002, mission §21.
+Design sketch only. Does not claim silicon evidence. Requirements: CHR-PLT-001/002.
 
 ## Goal
 

@@ -1,16 +1,24 @@
-# Platform and runtime qualification
+# Platform and runtime notes
 
-Status: local engineering. Distinguishes simulator ports from on-target RTOS runs.
-**Do not** claim silicon latency/stack numbers without measurements. Avoid boards reserved
-by other agents (no Pi 2B/3B+, no STM32/PYNQ conflict).
+Distinguishes simulator ports from on-target RTOS runs.
+Do not claim silicon latency or stack numbers without measurements on the target.
 
-## C++ runtime and ABI
+## Runtime classes
 
-| Mode | Toolchain | Clock types | Notes |
-|---|---|---|---|
-| Hosted product (default) | GCC/Clang + libstdc++ (newlib/picolibc on bare metal) | `std::chrono` via `chronos::nanoseconds` aliases | Required for ARM libstdc++ steady_clock wrap |
-| Freestanding core | `-ffreestanding` + `CHRONOS_FREESTANDING` | Chronos duration/time_point shim | Preset `freestanding-core`; no `<chrono>` |
-| Host tests / sim | Hosted libstdc++ | `std::chrono` | Simulator may allocate |
+| Class | Meaning | Evidence in this tree |
+|---|---|---|
+| Host | GCC/Clang native | Unit, sanitizer, stress, package consumer |
+| Emulator | QEMU / qemu-user | `arm-qemu-*`, `aarch64-linux` |
+| RTOS simulator | FreeRTOS POSIX / ThreadX Linux / Zephyr `native_sim` | Example and integration ports when SDK present |
+| Physical silicon | Board MCU/SoC | Not claimed here |
+
+## Hosted vs freestanding
+
+| Build | C++ clock types | Notes |
+|---|---|---|
+| Hosted | `std::chrono` | Default presets |
+| Freestanding core | Chronos chrono shim | Preset `freestanding-core`; no `<chrono>` |
+| Host tests / sim | Hosted libstdc++ | `std::chrono`; simulator may allocate |
 
 Supported host qualification compilers in-tree: GCC 13.x and Clang 14+/17 (Nix flake).
 AArch64 cross tests under qemu-aarch64. ARM bare-metal: `arm-none-eabi` GCC 12.3 (flake).
@@ -30,16 +38,13 @@ Preserved and documented in `docs/VALIDATION.md`:
 | chronyd | NTP client and server interop fixtures |
 | NTPsec ntpd | Client of Chronos server |
 | linuxptp | PTP interop when enabled |
-| FreeRTOS POSIX sim / ThreadX Linux sim / Zephyr `native_sim` | **Simulator ports only** — not substitute for silicon |
+| FreeRTOS POSIX sim / ThreadX Linux sim / Zephyr `native_sim` | Simulator ports only — not a substitute for silicon |
 
-## Achievable qualification without reserved hardware
+## Qualification without physical boards
 
-Run without claiming Pi/STM32/PYNQ ownership:
+1. Host presets: `./tools/build.sh debug`, `sanitizers`, `tsan`; plus `stress`, `freestanding`
+2. QEMU: `./tools/build.sh arm`, `aarch64`
+3. Wall-clock continuous endurance / repeated-stress soak on a dedicated host
+4. Package consumer via `./tools/build.sh release` (`ctest -L package`)
 
-1. Host presets: `host-debug`, `asan`, `tsan`, `stress`, `freestanding-core`
-2. QEMU: `arm-qemu-mps2*`, `arm-qemu-microbit`, `arm-qemu-vexpress-a9`, `aarch64-linux`
-3. Wall-clock continuous endurance / repeated-stress soak on the integration host
-4. Package consumer `ctest -L package`
-
-Leave physical boards to the agent or owner that holds them. Document any skipped on-target
-row as external/hardware-blocked rather than “failed”.
+Document any skipped on-target row as hardware-blocked rather than failed.

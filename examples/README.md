@@ -4,8 +4,7 @@ Independently buildable host examples (and existing QEMU/Zephyr demos). Built wi
 `CHRONOS_BUILD_EXAMPLES=ON` (default for top-level presets).
 
 ```bash
-cmake --preset host-debug && cmake --build --preset host-debug -j$(nproc)
-ctest --test-dir build/host-debug -L example --output-on-failure
+./tools/build.sh examples
 ```
 
 Each example directory has its own `README.md` with expected behaviour and evidence class

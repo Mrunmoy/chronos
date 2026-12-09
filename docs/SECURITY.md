@@ -1,6 +1,6 @@
 # Chronos security and trust model
 
-Status: living document for mission §23 / §25. Not a third-party audit.
+Living document. Not a third-party audit.
 Recorded: 2026-12-08 Australia/Sydney.
 
 ## What Chronos is trusted for

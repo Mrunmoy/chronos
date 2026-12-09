@@ -128,7 +128,7 @@ driver-api/ptp.rst; ieee-1588-2019 and ieee-802.1as-2020 were not acquired.
 | impl-freertos (V11 POSIX port), ThreadX public API (tx_api.h) | CHR-PLT-001 | adapters | freertos_posix_*, threadx_linux_* (preset integration) | tested (simulator ports) |
 | impl-zephyr; minix3-clock | CHR-PLT-001, -002 | adapters/zephyr | tools/ci/run_zephyr_native_sim.sh | Zephyr adapter verified on native_sim/native/64; MINIX still not implemented |
 | arm-ddi0407 (Cortex-A9 MPCore) global/private timer + GIC | CHR-PLT-001 | adapters/cortex_a9, examples/cortex_a_qemu | chronos_adapter_cortex_a9_tests; qemu_cortex_a9_run_vexpress | tested (host logic; QEMU VFP + VBAR IRQ PPI 27 + timekeeper + cpsr_irq_lock) |
-| — Chronos trust model (security) | CHR-GEN / mission §23 | docs | docs/SECURITY.md | documented (not a third-party audit) |
+| — Chronos trust model (security) | CHR-GEN / security model | docs | docs/SECURITY.md | documented (not a third-party audit) |
 | Zephyr native_sim cycle / k_timer / timekeeper | CHR-PLT-001 | adapters/zephyr, examples/zephyr_native_sim | tools/ci/run_zephyr_native_sim.sh (CHRONOS-ZEPHYR PASS) | tested on native_sim/native/64 |
 | — Chronos contract (deterministic simulation) | CHR-SIM-001, -002, CHR-GEN-008 | sim | src/sim/tests: engine.*, oscillator.*, sim_clocksource.*, sim_clockevent.*, network.*, scenario.*, determinism.* (tools/refgen/sim_vectors.py); tests/stress: stress_discipline (same-seed trace) | tested |
 | iana-leap-seconds; — Chronos contract (long duration) | CHR-SIM-003 | sim | scenario.leap_indicator_reaches_clients; long_run.*; tests/stress: stress_leap_seconds, stress_discipline, stress_timers | tested |

@@ -12,13 +12,20 @@ git clone <chronos-repo> chronos && cd chronos
 
 ## Configure and build (host)
 
+Use the Charon-style convenience script (preferred):
+
 ```bash
-cmake --preset host-debug
-cmake --build --preset host-debug -j$(nproc)
-ctest --test-dir build/host-debug --output-on-failure -L unit
+./tools/build.sh debug          # host-debug configure, build, unit tests
+./tools/build.sh sanitizers     # ASan + UBSan (asan preset)
+./tools/build.sh tsan           # ThreadSanitizer
+./tools/build.sh examples       # host examples (ctest -L example)
+./tools/build.sh all            # debug + sanitizers + tsan + release package smoke
 ```
 
-Ubuntu without Nix: `sudo tools/setup/ubuntu.sh` then the same presets.
+`./tools/build.sh --help` lists every command (`clang`, `release`, `freestanding`,
+`aarch64`, `arm`, `format`, `clean`, …).
+
+Ubuntu without Nix: `sudo tools/setup/ubuntu.sh`, then the same `./tools/build.sh` commands.
 
 ## Small working example
 
@@ -51,6 +58,7 @@ int main() {
 Build against an in-tree build directory, or install and `find_package`:
 
 ```bash
+./tools/build.sh debug
 cmake --install build/host-debug --prefix /opt/chronos
 # find_package(chronos REQUIRED COMPONENTS timekeeping)
 # target_link_libraries(app PRIVATE chronos::timekeeping)
@@ -78,8 +86,3 @@ pair with `chronos::timers::sync_realtime` for tickless idle (`examples/timers_o
 Wire NTP/SNTP/PTP/GNSS producers into `chronos::discipline::clock_discipline` via
 `sync::observation_sink`. Codec-only and BMCA examples: `examples/ntp_sntp`, `examples/ptp_bmca`.
 NTS-KE needs an integrator TLS `secure_stream` (`examples/nts_injected`).
-
-## More examples
-
-Index: [`examples/README.md`](../examples/README.md). Matrix:
-[`example-coverage-matrix.md`](example-coverage-matrix.md).
