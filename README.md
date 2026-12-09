@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Chronos — Keeper of the Time Vortex" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Mrunmoy/chronos/actions/workflows/ci.yml"><img src="https://github.com/Mrunmoy/chronos/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Mrunmoy/chronos/releases"><img src="https://img.shields.io/github/v/release/Mrunmoy/chronos?label=release" alt="Release"></a>
+  <img src="https://img.shields.io/badge/C%2B%2B-20-blue" alt="C++20">
+  <img src="https://img.shields.io/badge/platforms-host%20%7C%20AArch64%20%7C%20Cortex--M%20%7C%20Cortex--A-informational" alt="Platforms">
+  <img src="https://img.shields.io/badge/sanitizers-ASan%20%2B%20UBSan%20%2B%20TSan-brightgreen" alt="Sanitizers">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+</p>
+
 # Chronos
 
 Portable C++20 timekeeping, timers and clock synchronisation for embedded systems, RTOSes,
