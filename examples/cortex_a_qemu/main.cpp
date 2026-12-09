@@ -182,8 +182,10 @@ recorder g_rec{};
         semihost_write0("FAIL: private timer wait timeout\n");
         return false;
     }
-    for (uint32_t i = 0; i < 50U && !g_pt.status(); ++i)
+    for (uint32_t i = 0; i < 200U && !g_pt.status(); ++i)
     {
+        // Reading Counter advances QEMU's private-timer ptimer under TCG.
+        (void)g_pt.counter();
         pause_host(1);
     }
     if (!g_pt.status())
@@ -211,7 +213,7 @@ recorder g_rec{};
     g_rec.last = 0;
     g_gt_ce.set_handler(&g_rec);
 
-    const uint64_t deadline = g_gt.counter() + 30'000U;
+    const uint64_t deadline = g_gt.counter() + 100'000U;
     if (g_gt_ce.program(chronos::ticks{deadline}) != chronos::errc::ok)
     {
         semihost_write0("FAIL: irq path program\n");
@@ -221,8 +223,10 @@ recorder g_rec{};
     // Unmask IRQs; the VBAR IRQ stub calls chronos_a9_irq_c.
     __asm volatile("cpsie i" ::: "memory");
 
-    for (uint32_t i = 0; i < 200U && g_irq_hits.load(std::memory_order_relaxed) == 0U; ++i)
+    for (uint32_t i = 0; i < 500U && g_irq_hits.load(std::memory_order_relaxed) == 0U; ++i)
     {
+        // Advance QEMU's a9gtimer so the compare can latch and raise PPI 27.
+        (void)g_gt.counter();
         pause_host(1);
     }
     __asm volatile("cpsid i" ::: "memory");

@@ -155,6 +155,12 @@ public:
     {
         detail::reg(m_base + k_counter) = v;
     }
+    [[nodiscard]] uint32_t counter() const noexcept
+    {
+        // Reading Counter advances QEMU's private-timer ptimer in TCG, matching
+        // the global-timer poll pattern used by the vexpress firmware smoke.
+        return detail::reg(m_base + k_counter);
+    }
     void set_control(uint32_t v) const noexcept
     {
         detail::reg(m_base + k_control) = v;

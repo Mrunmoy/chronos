@@ -27,11 +27,14 @@ if(CHRONOS_QEMU_SYSTEM_ARM)
     enable_testing()
     add_test(NAME qemu_cortex_a9_run_vexpress
         COMMAND ${CHRONOS_QEMU_SYSTEM_ARM} -M vexpress-a9 -cpu cortex-a9 -nographic -monitor none
+                -audio none
                 -semihosting-config enable=on,target=native
                 -kernel $<TARGET_FILE:cortex_a_qemu>)
     set_tests_properties(qemu_cortex_a9_run_vexpress PROPERTIES
         LABELS "qemu;adapters"
         TIMEOUT 60
         PASS_REGULAR_EXPRESSION "CHRONOS-QEMU PASS"
-        FAIL_REGULAR_EXPRESSION "FAIL")
+        # Match firmware FAIL lines only. Host audio backends print "Failed to open"
+        # which would false-positive a bare "FAIL" regex on GitHub-hosted runners.
+        FAIL_REGULAR_EXPRESSION "CHRONOS-QEMU FAIL|FAIL:")
 endif()

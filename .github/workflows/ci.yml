@@ -131,6 +131,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchains
-        run: sudo tools/setup/ubuntu.sh --no-interop
+        run: |
+          sudo tools/setup/ubuntu.sh --no-interop
+          sudo apt-get install -y -qq ccache
       - name: Qualify freestanding core
         run: tools/ci/check_freestanding.sh

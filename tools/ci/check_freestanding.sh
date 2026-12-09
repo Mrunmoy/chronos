@@ -17,6 +17,13 @@ out=${1:-$HOME/chronos-recovery/freestanding-core-$(git rev-parse --short=12 HEA
 mkdir -p "$out"
 build=$out/build
 
+# CI may export CMAKE_*_COMPILER_LAUNCHER=ccache for the matrix jobs. This script
+# must still configure when ccache is not installed (freestanding job historically
+# did not apt-install it).
+if ! command -v ccache >/dev/null 2>&1; then
+    unset CMAKE_C_COMPILER_LAUNCHER CMAKE_CXX_COMPILER_LAUNCHER || true
+fi
+
 echo "freestanding: configure -> $build"
 cmake --preset freestanding-core -B "$build"
 cmake --build "$build" -j"$(nproc)"
