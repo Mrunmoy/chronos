@@ -122,9 +122,10 @@ jobs:
             EXTRA_ARGS+=(--prerelease)
           fi
           shopt -s nullglob
-          ASSETS=(dist/chronos-*.tar.gz dist/SHA256SUMS.txt)
-          if [[ ${#ASSETS[@]} -eq 0 ]]; then
-            echo "Error: no release assets under dist/" >&2
+          # SHA256SUMS.txt checksums the tarball, notes, and manifest — upload all of them.
+          ASSETS=(dist/chronos-*.tar.gz dist/RELEASE_NOTES.md dist/manifest.txt dist/SHA256SUMS.txt)
+          if [[ ${#ASSETS[@]} -lt 4 ]]; then
+            echo "Error: expected tarball + notes + manifest + SHA256SUMS under dist/" >&2
             ls -la dist/ || true
             exit 1
           fi
