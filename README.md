@@ -11,8 +11,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 </p>
 
-# Chronos
-
 Portable C++20 timekeeping, timers and clock synchronisation for embedded systems, RTOSes,
 application processors and hosts. Freestanding-friendly core: no heap, no exceptions, no RTTI in
 library code; modules are independently selectable.
